@@ -43,7 +43,7 @@ This guide applies when Antigravity runs the project. Its routing and approval r
 - Preserve more specific child-project revision, freeze and data constraints.
 - **Standing authorization: citation verification sub-agent.** When
   `paper-writer` requires an independent citation check (full paper, Final mode, or three
-  or more citations; also via `intro-drafter`), dispatch one fresh-context `research`
+  or more citations; including its `intro-drafter` module), dispatch one fresh-context `research`
   subagent via `invoke_subagent` for that check without asking again. This covers only
   that verification step, not other subagent use.
 - **Independent checks.** Report an independent check as complete only after the
@@ -56,4 +56,4 @@ This guide applies when Antigravity runs the project. Its routing and approval r
 
 - **Host adaptation.** Follow the [Antigravity host contract](config/antigravity/host.md) and [shared host rules](.claude/skills/shared-references/host-routing.md).
 
-- **Skill & MCP setup.** Run `bash install.sh --host antigravity` from this root to build the Antigravity skill view in `.agents/skills/`, create `.tools/reviewer.json` if missing, and register the project-local `codex-reviewer` MCP plugin under `.agents/plugins/codex-reviewer/`. If `.agents/skills/` is absent, run `python3 scripts/build_antigravity.py` from this root.
+- **Skill & MCP setup.** Run `bash install.sh --host antigravity` from this root to build the Antigravity skill view in `.agents/skills/`, create `.tools/reviewer.json` if missing, and register the project-local `codex-reviewer` MCP plugin under `.agents/plugins/codex-reviewer/` (supporting both synchronous and async `codex` / `codex-wait` / `codex-status` calls, alongside headless async CLI dispatch via `scripts/codex_worker.py`). If `.agents/skills/` is absent, run `python3 scripts/build_antigravity.py` from this root.

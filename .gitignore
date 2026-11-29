@@ -15,3 +15,9 @@ __pycache__/
 .codex/config.toml
 .codex/generated-files.json
 TODO.md
+node_modules/
+dist/
+.memsearch/
+.research-loop/
+.codex-tasks/
+config/runtime.local.json
