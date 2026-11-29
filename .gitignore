@@ -19,4 +19,5 @@ node_modules/
 dist/
 .memsearch/
 .research-loop/
+.codex-tasks/
 config/runtime.local.json

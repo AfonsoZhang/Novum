@@ -1,75 +1,74 @@
-# codex-exec — the `codex` MCP server for this repository
+# codex-exec — concurrent & asynchronous `codex` MCP server and CLI runner
 
 Adapted from ARIS (`mcp-servers/codex-exec`, MIT; see `THIRD_PARTY_NOTICES.md`).
 
-On the Claude Code and Antigravity hosts, skills reach Codex through the `codex`
-MCP server (`codex` and `codex-reply` tools, exposed as `mcp__codex__codex` /
-`mcp__codex__codex-reply` on Claude Code, or via `mcp_codex_*` / `call_mcp_tool`
-on Antigravity): external review (`shared-references/reviewer-routing.md`) and
-the built-in image handoff in `nature-figure`. This bridge provides both tools
-by running each call as a `codex exec` subprocess and returns `{threadId, content}`.
-If the optional Codex bridge is unavailable, the host can review with a fresh native subagent. Image generation follows the selected provider’s availability rules.
+On the Claude Code and Antigravity hosts, skills reach Codex through either:
+1. **The `codex` MCP server** (`.agents/mcp-servers/codex-exec/server.py`), exposing `codex`, `codex-reply`, `codex-status`, `codex-wait`, and `codex-cancel` (`mcp__codex__*` on Claude Code, or `call_mcp_tool` on Antigravity).
+2. **The headless & async CLI runner** (`scripts/codex_worker.py`), designed for Antigravity zero-blocking reactive background tasks (`run_command` with `WaitMsBeforeAsync: 500`) as well as detached `--async` background jobs (`poll`, `wait`, `cancel`) and isolated `--worktree` execution.
+
+Both interfaces share the same state directory (`~/.codex/state/codex-exec/{threads,jobs}/`, overridable via `CODEX_EXEC_STATE_DIR`), enforce explicit `read-only` sandboxing by default so reviews never inherit `danger-full-access` from `~/.codex/config.toml`, and resume sessions strictly by exact `threadId` (`resume --last` is never used).
 
 ## Register
 
-Requirements: `codex` on PATH and logged in (a version with `codex exec resume`);
-Python 3.9+; no packages.
+Requirements: `codex` on PATH and logged in (a version with `codex exec resume`); Python 3.9+; no third-party packages.
 
-- **Claude Code (`install.sh --host claude`):** registers it for this project by
-  rendering `.mcp.json` from `.mcp.json.example`; an existing `.mcp.json` is left
-  untouched. To register it by hand instead, run from the repository root:
+- **Claude Code (`install.sh --host claude`):** registers `.mcp.json` from `.mcp.json.example` (preserving any existing `.mcp.json`). Manual registration:
 
   ```bash
   claude mcp add codex -s project -- python3 "$PWD/.agents/mcp-servers/codex-exec/server.py"
   ```
 
-- **Antigravity (`install.sh --host antigravity`):** registers it as a
-  project-local plugin under `.agents/plugins/codex-reviewer/` (`plugin.json` +
-  `mcp_config.json`), without modifying global `~/.gemini/config/mcp_config.json`.
-  To register it globally by hand instead, run from the repository root:
+- **Antigravity (`install.sh --host antigravity`):** registers the project-local plugin under `.agents/plugins/codex-reviewer/` (`plugin.json` + `mcp_config.json`) without modifying global `~/.gemini/config/mcp_config.json`. Manual global registration:
 
   ```bash
   agy mcp add codex -- python3 "$PWD/.agents/mcp-servers/codex-exec/server.py"
   ```
 
-A project-level `codex` server takes precedence over one registered at user level
-under the same name. Claude Code asks you to approve project MCP servers the first
-time it loads them.
+## MCP Tools & Asynchronous Execution
 
-Restart Claude Code (`claude mcp list` should show `codex … ✓ Connected`) or
-Antigravity (`agy mcp list`). The server key must be `codex`, because skills call
-the `codex` server. The Codex host runs a fresh native Codex subagent for review.
+Deep reviews at `high` / `xhigh` effort or parallel split reviews can run 10–30+ minutes. The MCP server handles `tools/call` requests concurrently on worker threads and supports both synchronous calls and non-blocking async jobs:
 
-## What a call becomes
-
-| MCP argument | `codex exec` |
+| Tool | Purpose |
 |---|---|
-| `prompt` | stdin (no argv limit) |
-| `model` | `-m MODEL` |
-| `config` `{"model_reasoning_effort": "high"}` | `-c model_reasoning_effort="high"` (nested objects become dotted keys) |
-| `sandbox` | `--sandbox MODE` |
-| `cwd` | `--cd DIR` |
-| `codex-reply` `threadId` | `codex exec resume THREAD` **plus the model, config, sandbox and cwd the thread was created with**; `resume` alone would fall back to `config.toml` defaults, and reviewer routing relies on a continued thread keeping its reviewer model and effort |
+| `codex` | Start a new Codex session (`sandbox: "read-only"` default; accepts `prompt`, `promptFile`, `model`, `config`, `sandbox`, `cwd`, `worktree`, `taskId`, `async`). Synchronous calls return `{threadId, content}`; `async: true` returns `{jobId, status, threadId, summaryFile}` immediately. |
+| `codex-reply` | Continue an existing thread by exact `threadId`, preserving saved `model`, `config`, `sandbox`, and worktree `cwd`. Supports `promptFile` and `async: true`. |
+| `codex-status` | Non-blocking check for one `jobId` (with dead-worker reconciliation) or list of recent async jobs when `jobId` is omitted. |
+| `codex-wait` | Wait up to `timeoutSeconds` (default `60`, max `600`) for one `jobId` or parallel `jobIds: [...]`. Returns `{status: "running", timedOut: true}` cleanly if still running so bounded waits never trigger hard MCP timeouts. |
+| `codex-cancel` | Terminate a running async `jobId` cleanly (`SIGTERM` → `SIGKILL`) and record `status: "cancelled"`. |
 
-The reviewer model and efforts come from `.tools/reviewer.json` (see
-`config/reviewer.example.json`). Per-thread settings live in
-`~/.codex/state/codex-exec/threads/<threadId>.json`, one file each
-(`CODEX_EXEC_STATE_DIR` overrides the directory), so a continued thread survives a
-bridge restart. Thread IDs that are not plain identifiers are rejected.
+## Antigravity CLI Orchestration (`scripts/codex_worker.py`)
 
-A failed turn (unknown model, auth, API error) comes back as `isError: true` with
-Codex's own error text; reviewer routing treats it as review unavailable, never as
-a verdict.
+On Antigravity, dispatching `scripts/codex_worker.py` via `run_command` (`WaitMsBeforeAsync: 500`, `NotificationTimeoutSeconds: 600`) keeps the main turn non-blocking and wakes the agent reactively when Codex finishes—with zero polling:
 
-While a call runs, the bridge streams `codex/event` notifications and, when the
-host passes a `progressToken`, a `notifications/progress` heartbeat every 15 s
-(`CODEX_EXEC_PROGRESS_INTERVAL_SEC`), answers `ping`, and honours
-`notifications/cancelled`. Notifications cannot override a host's hard tool
-timeout; deep reviews at high effort can run 30+ minutes.
+```bash
+# 1. Reactive background review on Antigravity (recommended with WaitMsBeforeAsync: 500)
+python3 "$RESEARCH_ROOT/scripts/codex_worker.py" run \
+  --mode review --cwd /abs/path/to/project --task-id round1-audit \
+  --spec /abs/path/to/project/.codex-tasks/round1-audit-spec.md
 
-Not offered, because `codex exec` cannot honour them: `approval-policy`,
-`base-instructions`, `developer-instructions`, `compact-prompt`.
+# 2. Detached daemon mode (--async) + non-blocking poll / batch wait / cancel
+python3 "$RESEARCH_ROOT/scripts/codex_worker.py" run \
+  --mode review --async --cwd /abs/path/to/project --task-id split-b \
+  --spec /abs/path/to/project/.codex-tasks/split-b-spec.md
+python3 "$RESEARCH_ROOT/scripts/codex_worker.py" poll --job-id <JOB_ID>
+python3 "$RESEARCH_ROOT/scripts/codex_worker.py" wait --job-id <JOB_A> --job-id <JOB_B> --timeout 300
+python3 "$RESEARCH_ROOT/scripts/codex_worker.py" cancel --job-id <JOB_ID>
 
-Debugging: `CODEX_EXEC_DEBUG_LOG=/path/to/log` records every request and the exact
-`codex exec` command line; `CODEX_BIN` points at a specific codex binary. Tests:
-`python3 -m unittest discover -s tests -p test_claude_host.py` from the repository root.
+# 3. Exact-UUID follow-up & isolated parallel worktrees (--mode code --worktree)
+python3 "$RESEARCH_ROOT/scripts/codex_worker.py" reply --thread-id <THREAD_ID> --spec <followup.md>
+python3 "$RESEARCH_ROOT/scripts/codex_worker.py" diff-worktree --thread-id <THREAD_ID>
+python3 "$RESEARCH_ROOT/scripts/codex_worker.py" apply-worktree --thread-id <THREAD_ID> --cleanup
+```
+
+## Argument Mapping
+
+| Argument | `codex exec` invocation |
+|---|---|
+| `prompt` / `promptFile` / `--spec` | Piped as UTF-8 on `stdin` (no shell quoting or argv length limits) |
+| `sandbox` (default `"read-only"`) | `--sandbox MODE` on `run`, `-c sandbox_mode="MODE"` on `resume` |
+| `model` | `-m MODEL` (defaults to `REVIEWER_MODEL` / `.tools/reviewer.json` in `review` mode) |
+| `config` `{"model_reasoning_effort": "xhigh"}` | `-c model_reasoning_effort="xhigh"` |
+| `cwd` | `--cd DIR` on `run`; subprocess `cwd` (`actual_cwd`) on `resume` |
+| `worktree: true` / `--worktree` | `--worktree` on `run`; resolves isolated worktree path from `~/.codex/sessions/` |
+
+Debugging: `CODEX_EXEC_DEBUG_LOG=/path/to/log` records MCP requests and exact `codex exec` invocations; `CODEX_BIN` overrides the `codex` binary path.

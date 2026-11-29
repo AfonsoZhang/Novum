@@ -31,13 +31,31 @@ session already holds that assignment.
 
 ## Calling external Codex
 
-Confirm authorization for any unpublished materials. Discover the exposed
-`codex` tool and start a fresh read-only thread with the project directory,
-review brief and artifact paths. For a named skill include its absolute path.
-Use the configured `REVIEWER_MODEL` and `REVIEWER_EFFORT_DEEP` or
-`REVIEWER_EFFORT_REGULAR` (project keys `model`, `effort_deep`,
-`effort_regular`) when provided. Use `codex-reply` with the returned
-`threadId` for a follow-up on that review. A new independent audit starts fresh.
+Confirm authorization for any unpublished materials. Every review call runs in
+an explicit `read-only` sandbox (`sandbox: "read-only"`, enforced by default in
+both the MCP bridge and CLI runner so workspace files are never modified). Start
+a fresh read-only thread with the project directory, review brief (`prompt` or
+UTF-8 `promptFile` / `--spec`) and primary artifact paths; for a named skill
+include its absolute path. Use the configured `REVIEWER_MODEL` and
+`REVIEWER_EFFORT_DEEP` or `REVIEWER_EFFORT_REGULAR` (project keys `model`,
+`effort_deep`, `effort_regular`) when provided. Use exact `threadId` via
+`codex-reply` (or `codex_worker.py reply --thread-id <threadId>`) for a scoped
+follow-up on that review; never use `resume --last`. A new independent audit
+starts fresh.
+
+- **Asynchronous & parallel dispatch (avoiding tool timeouts):** Deep audits at
+  `high` / `xhigh` effort or parallel split reviews can run 10–30+ minutes.
+  - **Via MCP (`codex` server):** pass `async: true` on `codex` or `codex-reply`
+    to return `{jobId, threadId, status: "running"}` immediately, then await one
+    or multiple parallel jobs (`jobId` or `jobIds`) in bounded windows via
+    `codex-wait`, inspect non-blockingly via `codex-status`, or abort via
+    `codex-cancel`. Always check `codex-status` on an in-flight `jobId` before
+    retrying an ambiguous call.
+  - **On Antigravity (`scripts/codex_worker.py`):** write the brief to a UTF-8
+    spec file and launch `python3 "$RESEARCH_ROOT/scripts/codex_worker.py" run --mode review --cwd <dir> --spec <file>`
+    via `run_command` (`WaitMsBeforeAsync: 500`, `NotificationTimeoutSeconds: 600`)
+    for zero-polling reactive wakeup (or `--async` with `poll` / `wait` / `cancel`).
+    Thread and job states share `~/.codex/state/codex-exec/` with the MCP bridge.
 
 ## Evidence and disagreements
 

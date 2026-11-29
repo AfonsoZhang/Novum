@@ -56,4 +56,4 @@ This guide applies when Antigravity runs the project. Its routing and approval r
 
 - **Host adaptation.** Follow the [Antigravity host contract](config/antigravity/host.md) and [shared host rules](.claude/skills/shared-references/host-routing.md).
 
-- **Skill & MCP setup.** Run `bash install.sh --host antigravity` from this root to build the Antigravity skill view in `.agents/skills/`, create `.tools/reviewer.json` if missing, and register the project-local `codex-reviewer` MCP plugin under `.agents/plugins/codex-reviewer/`. If `.agents/skills/` is absent, run `python3 scripts/build_antigravity.py` from this root.
+- **Skill & MCP setup.** Run `bash install.sh --host antigravity` from this root to build the Antigravity skill view in `.agents/skills/`, create `.tools/reviewer.json` if missing, and register the project-local `codex-reviewer` MCP plugin under `.agents/plugins/codex-reviewer/` (supporting both synchronous and async `codex` / `codex-wait` / `codex-status` calls, alongside headless async CLI dispatch via `scripts/codex_worker.py`). If `.agents/skills/` is absent, run `python3 scripts/build_antigravity.py` from this root.
