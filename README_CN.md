@@ -4,9 +4,9 @@
 
 <p align="center"><img src="assets/banner.png" alt="研究者击碎石墙，戴学位帽的毕业生手持顶刊顶会论文走向现代科研与产业世界。" width="100%"></p>
 
-**击碎科研壁垒，吾辈义不容辞。** 这套工具包含 17 个面向 Claude Code、Codex 和 Antigravity 的核心研究技能，主要服务于计算机科学研究。你可以带来一个问题、一组实验结果或一篇草稿，只做一次文献检索、改一张图，也可以从选题一直做到独立审查和复现材料交付。
+**击碎科研壁垒，吾辈义不容辞！** 这套工具包含 17 个面向 Claude Code、Codex 和 Antigravity 的核心研究技能，主要服务于计算机科学研究。你可以带来一个问题、一组实验结果或一篇草稿，只做一次文献检索、改一张图，也可以从选题一直做到独立审查和复现材料交付。
 
-**v1.5 新增了什么？** `research-gate` 可以从项目文件恢复研究进度，指出哪些输入发生了变化，并把批准记录绑定到研究者实际看过的题目或方案版本。论文核查也从数字延伸到方法：影响实证结论的方法描述，可以追溯到产生该结果的运行和代码。[阶段控制器](.claude/skills/research-gate/SKILL.md) · [论文结论核查](.claude/skills/paper-claim-audit/SKILL.md)
+**v1.5 新增了什么？** 将原有的 38 个技能精简整合为 17 个正交核心技能（细分能力按需从 `modules/` 加载），新增目标会议/期刊 AI 使用政策的实时检索与披露模板，并为 Codex 补齐非阻塞异步 MCP 任务（`codex-wait` / `codex-status`）与 Antigravity 无头异步编排器（`scripts/codex_worker.py`）。[更新日志](CHANGELOG.md) · [阶段控制器](.claude/skills/research-gate/SKILL.md) · [论文结论核查](.claude/skills/paper-claim-audit/SKILL.md)
 
 ## 快速开始
 

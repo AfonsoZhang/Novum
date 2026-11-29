@@ -3,12 +3,13 @@
 All notable changes to **Novum** (formerly Auto-Research System) are documented in this file.
 Versioning follows [Semantic Versioning](https://semver.org/).
 
-## [v1.5.0] — Unreleased (`release/v1.5.0`)
+## [v1.5.0] — 2026-11-29
 
 ### Highlights
 - **Skill Family Consolidation (38 → 17 Core Skills)**: Reorganized 38 overlapping skills into 17 orthogonal, low-redundancy core skills with zero capability or script loss. High-value sub-skills remain editable on demand under each parent skill's `modules/` directory.
+- **Asynchronous Codex Orchestration (MCP & Headless CLI)**: Upgraded `codex-exec` with concurrent request handling, non-blocking async job lifecycle tools (`async: true`, `codex-status`, `codex-wait`, `codex-cancel`), and explicit `read-only` sandboxing by default; added `scripts/codex_worker.py` for zero-polling Antigravity background tasks, detached `--async` workers, exact-UUID thread continuation, and isolated Git `--worktree` slices.
 - **Live Venue AI-Policy Retrieval & General Disclosure Templates**: Upgraded `paper-writer/modules/ai-use-drafter` with structured English/Chinese disclosure templates and mandatory live official CFP/publisher AI-policy lookup when a target venue is specified.
-- **Preserved Empirical Lineage & Anti-Rejection Rules**: Retained all `v1.4.0` baseline-lineage, FWER multiplicity, and rebuttal-guidance checks within the consolidated skill layout.
+- **Novum Identity & Preserved Empirical Guardrails**: Renamed the project to **Novum** with updated banner branding while retaining all `v1.4.0` baseline-lineage, FWER multiplicity, and rebuttal-guidance checks within the consolidated skill layout.
 
 ### Skill Migration Map (v1.4.0 → v1.5.0)
 | Previous Skill(s) | New Location in v1.5.0 |
