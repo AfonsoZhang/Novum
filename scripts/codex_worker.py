@@ -36,10 +36,10 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 SCRIPT_ROOT = Path(__file__).resolve().parents[1]
 CODEX_BIN = os.environ.get("CODEX_BIN", "codex")
-CODEX_HOME = Path(os.environ.get("CODEX_HOME", str(Path.home() / ".codex")))
+CODEX_HOME = Path(os.environ.get("CODEX_HOME", str(Path.home() / ".codex"))).resolve()
 STATE_DIR = Path(
     os.environ.get("CODEX_EXEC_STATE_DIR", str(CODEX_HOME / "state" / "codex-exec"))
-)
+).resolve()
 
 THREAD_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$")
 JOB_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")
@@ -669,27 +669,34 @@ def _spawn_detached_job(job_id: str, record: Dict[str, Any], full_prompt: str, s
     record["prompt_file"] = str(prompt_path)
     record["worker_log"] = str(log_path)
     record["status"] = "queued"
-    save_job(job_id, record)
 
     popen_kwargs: Dict[str, Any] = {
-        "stdin": subprocess.DEVNULL,
+        "stdin": subprocess.PIPE,
         "close_fds": True,
         "cwd": record["origin_cwd"],
-        "env": dict(os.environ, CODEX_BIN=CODEX_BIN, CODEX_EXEC_STATE_DIR=str(STATE_DIR)),
+        "env": dict(
+            os.environ, CODEX_BIN=CODEX_BIN, CODEX_HOME=str(CODEX_HOME),
+            CODEX_EXEC_STATE_DIR=str(STATE_DIR),
+        ),
     }
     if os.name != "nt":
         popen_kwargs["start_new_session"] = True
 
     with log_path.open("a", encoding="utf-8") as lfh:
         proc = subprocess.Popen(
-            [sys.executable, str(Path(__file__).resolve()), "_worker", "--job-id", job_id],
+            [sys.executable, str(Path(__file__).resolve()), "_worker"],
             stdout=lfh,
             stderr=lfh,
             **popen_kwargs,
         )
 
-    record["pid"] = proc.pid
-    save_job(job_id, record)
+    # Publish the worker PID before handing off the job. The launcher never
+    # writes the job record again once the worker can start updating it.
+    assert proc.stdin is not None
+    with proc.stdin:
+        record["pid"] = proc.pid
+        save_job(job_id, record)
+        proc.stdin.write((job_id + "\n").encode("ascii"))
 
     origin_tasks = Path(record["origin_cwd"]) / ".codex-tasks"
     origin_tasks.mkdir(parents=True, exist_ok=True)
@@ -716,7 +723,7 @@ def _new_job_id() -> str:
 
 
 def cmd_worker(args: argparse.Namespace) -> int:
-    job_id = args.job_id.strip()
+    job_id = (args.job_id or sys.stdin.readline()).strip()
     rec = load_job(job_id)
     if rec is None:
         raise SystemExit(f"ERROR: async job record not found: {job_id}")
@@ -1226,7 +1233,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_st.set_defaults(func=cmd_status)
 
     p_wrk = sub.add_parser("_worker", help=argparse.SUPPRESS)
-    p_wrk.add_argument("--job-id", required=True)
+    p_wrk.add_argument("--job-id")
     p_wrk.set_defaults(func=cmd_worker)
 
     return p

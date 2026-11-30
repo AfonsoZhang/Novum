@@ -1,5 +1,7 @@
 """Antigravity-host adapter tests: skill view builder, project-local Codex MCP plugin, async CLI worker, and host switching."""
+from contextlib import redirect_stdout
 import importlib.util
+from io import StringIO
 import json
 import os
 from pathlib import Path
@@ -9,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
@@ -227,13 +230,13 @@ class CodexWorkerCliTests(unittest.TestCase):
         )
         self.worker_script = str(ROOT / 'scripts' / 'codex_worker.py')
 
-    def run_worker(self, *args, extra_env=None, check=True):
+    def run_worker(self, *args, extra_env=None, cwd=None, check=True):
         env = dict(self.env)
         if extra_env:
             env.update(extra_env)
         return subprocess.run(
             [sys.executable, self.worker_script, *args],
-            cwd=str(self.repo),
+            cwd=str(cwd or self.repo),
             env=env,
             text=True,
             capture_output=True,
@@ -313,6 +316,54 @@ class CodexWorkerCliTests(unittest.TestCase):
         slow_id = json.loads((self.repo / '.codex-tasks' / 'slow-audit-job.json').read_text(encoding='utf-8'))['job_id']
         cancelled = self.run_worker('cancel', '--job-id', slow_id, '--json')
         self.assertEqual(json.loads(cancelled.stdout)['status'], 'cancelled')
+
+    def test_fast_detached_worker_keeps_completed_state(self):
+        spec = importlib.util.spec_from_file_location('worker_under_test', self.worker_script)
+        worker = importlib.util.module_from_spec(spec)
+        with patch.dict(os.environ, self.env):
+            spec.loader.exec_module(worker)
+            args = worker.build_parser().parse_args([
+                'run', '--mode', 'review', '--async', '--startup-wait', '0',
+                '--cwd', str(self.repo), '--task-id', 'handoff', '--prompt', 'Review',
+            ])
+            popen = subprocess.Popen
+
+            def spawn(argv, **kwargs):
+                proc = popen(argv, **kwargs)
+                if '_worker' not in argv:
+                    return proc
+                self.addCleanup(proc.wait, timeout=5)
+                # If startup needs no input, let the worker finish before the
+                # launcher resumes, as can happen when the launcher is preempted.
+                if proc.stdin is None:
+                    self.assertEqual(proc.wait(timeout=5), 0)
+                return proc
+
+            with patch.object(worker.subprocess, 'Popen', spawn), redirect_stdout(StringIO()):
+                self.assertEqual(worker.cmd_run(args), 0)
+
+        meta = json.loads((self.repo / '.codex-tasks/handoff-job.json').read_text())
+        waited = self.run_worker('wait', '--job-id', meta['job_id'], '--timeout', '5', '--json')
+        self.assertEqual(json.loads(waited.stdout)['status'], 'completed')
+        finished = json.loads(Path(meta['job_file']).read_text())
+        self.assertNotEqual(finished['pid'], os.getpid())
+        self.assertEqual(finished['last_event'], 'turn.completed')
+
+    def test_detached_run_and_reply_with_relative_state_dir(self):
+        self.env['CODEX_EXEC_STATE_DIR'] = 'relative state'
+        tasks = self.repo / '.codex-tasks'
+        command = ['run', '--mode', 'review', '--cwd', str(self.repo)]
+        for task_id in ('first', 'followup'):
+            self.run_worker(*command, '--async', '--task-id', task_id, '--prompt', 'Review', cwd=self.base)
+            meta = json.loads((tasks / f'{task_id}-job.json').read_text())
+            job_id = meta['job_id']
+            waited = self.run_worker('wait', '--job-id', job_id, '--timeout', '5', '--json', cwd=self.base)
+            result = json.loads(waited.stdout)
+            self.assertEqual(result['status'], 'completed')
+            self.assertEqual(result['last_message'], 'Structured audit findings')
+            self.assertEqual(Path(meta['job_file']), self.base / 'relative state' / 'jobs' / f'{job_id}.json')
+            command = ['reply', '--thread-id', result['thread_id']]
+        self.assertFalse((self.repo / 'relative state').exists())
 
     def test_worktree_diff_apply_and_cleanup(self):
         tid = '019ab999-aaaa-bbbb-cccc-ddddeeeeffff'
