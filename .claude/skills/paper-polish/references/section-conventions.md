@@ -53,6 +53,12 @@ Watch for empty phrases that say nothing; replace them with reproducible facts:
 Rely on a citation to omit detail only when the cited report actually contains the
 needed detail.
 
+In CS/ML method papers, present core problem definitions, factorizations, and
+training objectives as prominent `\normalsize` numbered display equations (`Eq. (k)`)
+referenced in prose rather than shrinking them with `\small` or burying them inline;
+resolve narrow two-column overflows via compact math spacing (`\!`, `@{}l@{\;\;}l@{}`),
+and guard theorem/proposition headings against awkward hyphenation (`\mbox{}`).
+
 ## Results
 
 Must answer: what was observed, under what conditions, with what quantitative
@@ -62,7 +68,19 @@ Recommended order: point the reader to the figure, table, or experiment; state t
 main observation; add quantitative detail; note expected or unexpected patterns;
 compare with prior work only when it clarifies the result.
 
-Use past tense. Typical verbs: was detected, increased, showed, achieved.
+Use past tense (or present tense in CS/NLP benchmark prose when consistent). Typical
+verbs: was detected, increased, showed, achieved, outperformed.
+
+For empirical ML/NLP papers:
+- Open subsections and `\paragraph{}` blocks with crisp declarative finding leads
+  rather than generic noun labels, and explicitly echo formal `Proposition`/`Theorem`
+  predictions when analyzing matching ablations.
+- Avoid stacking nested parenthetical raw-cell lookups that duplicate the adjacent
+  table (while preserving non-tabular CIs and counts), and vary comparative phrasing
+  rather than repeating the same boilerplate across every sentence.
+- Format multi-suite comparison tables as clean white `booktabs` tables (`\textbf{}`
+  best, `\underline{}` runner-up, and `$\uparrow$`/`$\downarrow$` polarity arrows on
+  strictly monotonic metrics only; avoid colored heatmap fills).
 
 Common faults:
 - Inline interpretation inside Results (that is the Discussion's job): limit
@@ -84,6 +102,15 @@ Delete repeated body content and generic caveats; do not replace them with longe
 paraphrases or automatically add a balanced-sounding closing paragraph.
 Keep revised prose within the [Limitations length budget](../../paper-writer/modules/limitation-and-risk/GUIDE.md#length-budget-hard-acceptance-limits).
 Measure again after polishing; smoother wording does not excuse excess words or points.
+
+When a Discussion leans too heavily toward a downstream application, rebalance it
+from the inside out rather than deleting the downstream angle: (1) open with
+decimal-free *Design Principles & Architectural Implications* distilled strictly from
+the paper's own mechanisms and empirical trade-offs (avoiding `First/Second/Third`
+listicles or re-reciting §5 decimals); (2) enter *Target / Scaling Regimes* via
+primary structural drivers (e.g., scale, false-positive suppression, token/security
+payoffs), phrasing favorable secondary domain properties with calibrated nuance
+(`typically, though not exclusively`) and avoiding speculative over-extrapolation.
 
 This is where hedging belongs.
 
@@ -116,7 +143,11 @@ in Discussion/Limitations. Keep only scope qualifications needed to understand
 the main result; do not add a routine caveat or future-work ending.
 
 Stay selective: a detail that does not affect the editor's or reader's first
-judgment usually does not belong in the abstract. Inflation in the abstract counts
+judgment usually does not belong in the abstract (omit secondary dataset/record
+counts, report headline scores and concise deltas over the strongest baseline
+without copying that delta list verbatim into §1 contribution bullets, and state
+the explicit reference denominator whenever a reported range spans multiple
+baselines or modes). Inflation in the abstract counts
 exactly as it does in the body.
 
 ## Title
@@ -127,6 +158,9 @@ not overclaimed?
 Targets: searchable, specific, restrained, defensible.
 
 Usable patterns:
+- [ACRONYM]: [Concise Expansion] for [Target Problem] (keep regime and backbone
+  boundaries in the Abstract, §1, and Setup rather than stuffing defensive scope
+  qualifiers into the title)
 - [core object] in / through / by [mechanism or setting]
 - [process] shapes [outcome] in [system]
 - [feature / pattern / framework] of [phenomenon]

@@ -33,6 +33,11 @@ unchanged when it already follows the author's style requirements.
   material methods, evidence provenance, reproducibility details, usage disclosures,
   the venue's headings, proper names, quotations, citation commands, equations,
   labels, and meaningful typography.
+- **Execution-workflow jargon:** remove internal experiment-protocol terms
+  (e.g., pilot split labels, staged conditional triggers, unsealing rituals, or
+  task/card IDs) from prose, captions, and figure labels. Motivate components by
+  their scientific problem and mechanism while retaining standard reproducibility
+  facts (`train`/`dev`/`test` splits, fixed thresholds, and zero test tuning).
 
 Do not impose blanket bans on curly quotes, passive voice, or hedging.
 Do not add personal opinions, anecdotes, invented experience, or deliberate

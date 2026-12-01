@@ -204,6 +204,10 @@ only a qualifier necessary to interpret the main result belongs in the abstract.
   37.6 points against 11.9 for flat ones" supports "depends on model capability
   more than flat exposure does", not "is the most sensitive"). Tie the consequence
   to a named body claim ("the 10% ceiling in Section 6"), not to "our results".
+- **External runtime or infrastructure faults (API errors, timeouts, service outages):**
+  reject as `DROP_GENERIC`; environment failures are not methodological boundaries.
+  Prefer intrinsic algorithmic or interface constraints (e.g., static pre-execution vs.
+  value-dependent runtime branching, or white-box state/mask access vs. black-box text APIs).
 
 ## Handoff within this installation
 

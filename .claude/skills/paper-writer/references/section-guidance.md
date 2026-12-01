@@ -26,7 +26,8 @@ qualifiers retained here. A central negative or boundary result is still a findi
 
 No citations in the abstract. No undefined acronyms. Any name introduced
 (framework, dataset, model) must appear again in the paper. No superlatives.
-Write it last.
+Write it last. See [section-conventions.md](section-conventions.md) for numerical
+selectivity and multi-baseline range denominators.
 
 ## 2. Related Work
 
@@ -55,8 +56,9 @@ Equations: include only those the user supplied, or where a formal statement
 is genuinely necessary for the mechanism. Never invent an equation. If a
 formal expression is needed but the user has not provided one, write the
 mechanism in prose, omit the equation, and raise it in the delivery note as
-something for the author to supply. Format: `$$...$$` display, `$...$`
-inline.
+something for the author to supply. Format: `$$...$$` display (`\normalsize`
+numbered `equation` in LaTeX; see [section-conventions.md](section-conventions.md)),
+`$...$` inline.
 
 For re-implemented baselines in comparison papers (RITP), read each method's
 original paper and list what was kept and what was adapted (pool size, encoder,
@@ -71,7 +73,8 @@ metrics), using only values the user actually gave.
 For each result, follow describe-then-interpret: first state what was
 observed (the number, the comparison, the trend), then what it means (which
 challenge it resolves, which hypothesis it supports, which baseline it beats
-and why).
+and why). Follow [section-conventions.md](section-conventions.md) for declarative
+`\paragraph{}` leads, formal proposition links, and `booktabs` polarity formatting.
 
 Never invent numbers. If a result calls for a value the user did not give,
 write qualitatively ("outperforms prior baselines by a substantial margin,
@@ -115,7 +118,8 @@ prior reports; "suggests that" for supported hypotheses; "we hypothesise
 that" for proposed but untested mechanisms; "would require further
 validation" for tentative claims. Avoid "proves", "demonstrates
 conclusively", "establishes", unless the user stated the experiment provides
-that level of proof.
+that level of proof. See [section-conventions.md](section-conventions.md) for
+inside-out balancing between design principles and target operating regimes.
 
 ## 6. Conclusion
 
