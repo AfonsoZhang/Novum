@@ -49,9 +49,9 @@ else
   "$PY" "$ROOT/scripts/configure_codex.py"
 fi
 
-# Optional: diagram rendering for nature-figure.
+# Optional: diagram rendering for paper-figure.
 if [ "${WITH_DIAGRAMS:-0}" = 1 ]; then
-  make_venv "$ROOT/.venvs/nature-diagrams" "$ROOT/.claude/skills/nature-figure/requirements-diagrams.txt"
+  make_venv "$ROOT/.venvs/nature-diagrams" "$ROOT/.claude/skills/paper-figure/requirements-diagrams.txt"
 fi
 
 cat <<MSG

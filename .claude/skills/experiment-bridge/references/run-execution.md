@@ -162,4 +162,4 @@ an early stop. Analyze valid results with
 [analyze-results](../../analyze-results/SKILL.md) when analysis is in scope.
 
 Adapted from ARIS `skills/run-experiment/SKILL.md` at the revision above;
-see [LICENSE](LICENSE). This local variant has no mandatory cloud, queue or MCP dependency.
+see [LICENSE](../LICENSE). This local variant has no mandatory cloud, queue or MCP dependency.

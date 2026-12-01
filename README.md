@@ -6,7 +6,7 @@
 
 A set of 17 core research skills for Claude Code, Codex and Antigravity, built primarily for computer science. Bring a question, an experiment directory or a draft. You can ask for one literature search or figure revision, or take a project from topic selection through independent review and a reproducible handoff.
 
-**New in v1.5.** Consolidates 38 skills into 17 orthogonal core skills with on-demand `modules/`, adds live venue CFP AI-policy retrieval for disclosures, and upgrades Codex orchestration with non-blocking async MCP jobs (`codex-wait` / `codex-status`) plus the headless Antigravity CLI runner (`scripts/codex_worker.py`). [Changelog](CHANGELOG.md) · [Gate controller](.claude/skills/research-gate/SKILL.md) · [Claim audit](.claude/skills/paper-claim-audit/SKILL.md)
+**New in v1.6.** Enforces literature-first comparator calibration (`RITP`) across all three hosts and extra-block experiment planning, adds CS/ML/NLP manuscript conventions with execution-jargon and generic-limitation guardrails (`paper-writer` / `paper-polish`), introduces restrained top-venue Figure 1 schematic colouring and clean SVG-to-PDF export rules (`paper-figure`), and tightens claim-preserving review routing and iterative build-hold checks. [Changelog](CHANGELOG.md) · [Gate controller](.claude/skills/research-gate/SKILL.md) · [Claim audit](.claude/skills/paper-claim-audit/SKILL.md)
 
 ## Get started
 

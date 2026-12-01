@@ -34,7 +34,7 @@ Output the shortlist for the author to choose. Do not change a manuscript or
 choose a final target on the author's behalf. After selection, apply
 [target calibration](../../../shared-references/paper-type-routing.md#calibrate-to-the-selected-target)
 (requirements, target's published papers, exemplars one or two tiers higher); use the installed
-[ts-paper-plan](../../../paper-outline/modules/ts-paper-plan/GUIDE.md); use [research-lit](../../../research-lit/SKILL.md)
+[paper-outline](../../../paper-outline/SKILL.md); use [research-lit](../../../research-lit/SKILL.md)
 for recent published exemplars and [nature-ref-verifier](../ref-verifier/GUIDE.md)
 for citation verification. Other upstream skills named below are not installed
 by this package and are not prerequisites.
@@ -96,7 +96,7 @@ compliance checks (`preflight-check`).
    Only if a populated local profile directory is available, run:
 
    ```
-   python3 $RESEARCH_ROOT/.claude/skills/select-venue/scripts/list_venues.py --venues-dir <profile-directory>
+   python3 $RESEARCH_ROOT/.claude/skills/citation-and-venue/modules/select-venue/scripts/list_venues.py --venues-dir <profile-directory>
    ```
 
    This lists every profile with deadline proximity, blind level,
@@ -113,7 +113,7 @@ compliance checks (`preflight-check`).
    profile yet. For unprofiled candidates, resolve identity via DBLP:
 
    ```
-   python3 $RESEARCH_ROOT/.claude/skills/select-venue/scripts/dblp_venue_lookup.py search "<venue name>"
+   python3 $RESEARCH_ROOT/.claude/skills/citation-and-venue/modules/select-venue/scripts/dblp_venue_lookup.py search "<venue name>"
    ```
 
    Optionally gauge venue size with
@@ -143,7 +143,7 @@ compliance checks (`preflight-check`).
    present profile data as confirmed.
 
 7. **Deliver the shortlist** (format below). Once the author selects a target,
-   hand verified requirements to the installed `ts-paper-plan` when requested.
+   hand verified requirements to the installed `paper-outline` when requested.
 
 ## Output
 

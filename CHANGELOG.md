@@ -3,6 +3,14 @@
 All notable changes to **Novum** (formerly Auto-Research System) are documented in this file.
 Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [v1.6.0] — 2026-12-01
+
+### Highlights
+- **Literature-First Calibration (`RITP`) Across All Hosts**: Enforced Retrieval in the Loop across `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `shared-references/research-autonomy.md`, and `experiment-plan`. Agents now check 2–4 closest peer-reviewed target-venue comparators before recommending or asking about experimental setups (backbone/evaluator scale, cross-family independence, benchmark count, sample size, baseline/metric scope) or framing conventions, replacing uncalibrated cost/convenience A/B prompts with comparator-grounded recommendations.
+- **CS/ML/NLP Manuscript Conventions, Jargon Guardrails & Limitation Filtering**: Upgraded `paper-writer` and `paper-polish` with `\normalsize` numbered display-equation rules, empirical ML/NLP Results formatting (declarative finding leads, formal `Proposition`/`Theorem` echoes in ablations, clean white `booktabs` tables with monotonic polarity arrows), inside-out Discussion balancing, selective Abstract/Title denominator rules, execution-workflow jargon stripping, and `DROP_GENERIC` filtering of external runtime/API faults in `limitation-and-risk`.
+- **Restrained Top-Venue Schematic Styling & Clean Vector Export**: Expanded `paper-figure` (`figure-designer` and `structured-diagrams`) with top-venue Figure 1 and architecture colouring rules (pastel fills with dark slate text, Existing-vs-Ours figure–ground separation, cross-figure palette alignment, strict semantic non-collision reserving error-red for failures rather than beneficial pruning/short-circuiting) plus pure `#RRGGBB` hex and viewer-detached SVG-to-PDF export checks.
+- **Claim-Preserving Review Context, Iterative Build-Hold & Path Hygiene**: Updated `reviewer-routing.md` to pass active claim-preservation and tone guardrails to external Codex reviews (separating verified factual/numerical defects from conservative claim-weakening), added iterative build-hold and authoritative-draft sync rules in `writing-host.md`, and repaired residual post-`v1.5.0` skill/module paths across `install.sh`, `THIRD_PARTY_NOTICES.md`, and bundled skills with automated link/path regression tests.
+
 ## [v1.5.0] — 2026-11-29
 
 ### Highlights

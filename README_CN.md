@@ -6,7 +6,7 @@
 
 **击碎科研壁垒，吾辈义不容辞！** 这套工具包含 17 个面向 Claude Code、Codex 和 Antigravity 的核心研究技能，主要服务于计算机科学研究。你可以带来一个问题、一组实验结果或一篇草稿，只做一次文献检索、改一张图，也可以从选题一直做到独立审查和复现材料交付。
 
-**v1.5 新增了什么？** 将原有的 38 个技能精简整合为 17 个正交核心技能（细分能力按需从 `modules/` 加载），新增目标会议/期刊 AI 使用政策的实时检索与披露模板，并为 Codex 补齐非阻塞异步 MCP 任务（`codex-wait` / `codex-status`）与 Antigravity 无头异步编排器（`scripts/codex_worker.py`）。[更新日志](CHANGELOG.md) · [阶段控制器](.claude/skills/research-gate/SKILL.md) · [论文结论核查](.claude/skills/paper-claim-audit/SKILL.md)
+**v1.6 新增了什么？** 在三大宿主与实验规划中全面引入文献先行校准（`RITP`，基于同领域顶会标杆论文校准评测规模、跨模型族独立性与指标边界），为 `paper-writer` / `paper-polish` 补齐 CS/ML/NLP 论文版式规范、实验流程行话过滤与通用外部故障局限剔除，在 `paper-figure` 中新增顶会架构图克制配色与纯净矢量导出规范，并收紧独立审稿的结论保护上下文与迭代编译暂停检查。[更新日志](CHANGELOG.md) · [阶段控制器](.claude/skills/research-gate/SKILL.md) · [论文结论核查](.claude/skills/paper-claim-audit/SKILL.md)
 
 ## 快速开始
 
