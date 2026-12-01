@@ -11,6 +11,12 @@ delegation and approval rules apply within `$RESEARCH_ROOT`.
 - **Shared standards, loaded by impact.** Root and child-project work follows the
   [shared research policy](.claude/skills/shared-references/research-autonomy.md#local-changes).
   Load relevant clauses, verify affected dependencies, and reuse valid checks.
+- **Retrieval in the loop (RITP).** Before recommending, answering or asking the user
+  to choose an experimental setup (model scale/family, benchmark count, sample size,
+  baseline/metric scope) or manuscript framing convention—even when the user suggests a
+  candidate option—check closely related peer-reviewed comparators first (see
+  [RITP](.claude/skills/shared-references/research-autonomy.md#retrieval-in-the-loop-ritp));
+  skip only for pure code/API mechanics, internal table symmetry/layout, or mathematical derivations.
 - **Working language.** Apply the shared [language policy](.claude/skills/shared-references/research-autonomy.md#working-language):
   Use English internally. User-facing reports default to Chinese. Honor a requested report language or choose one for the specified audience.
 - **Research controller.** For root-level research coordination, stage assessment or

@@ -176,9 +176,13 @@ seeds, models, robustness, human checks), look up what the closest published
 papers making the same kind of claim actually ran, and record the locator.
 Add the block only when (a) those papers report it for the same claim type, or
 (b) this paper's specific claim cannot be read without it, naming that claim.
-Otherwise leave it out of the plan; if the user wants it, list it once as an
-optional extension with its cost. "A reviewer might ask" is not a reason, and
-being more thorough than the comparators is not a goal in itself.
+When an extra block (such as downstream task verification) is warranted, also
+calibrate its evaluator capability, cross-family independence and sample size
+against those comparators rather than defaulting to a weak local model or an
+underpowered single split. Otherwise leave it out of the plan; if the user
+wants it, list it once as an optional extension with its cost. "A reviewer
+might ask" is not a reason, and being more thorough than the comparators is not
+a goal in itself.
 
 ## Gate further investment with a minimum decisive pilot
 

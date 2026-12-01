@@ -150,10 +150,22 @@ code/data release and submission (decided per paper, recorded in project memory)
 sending unpublished text to an external model for polish. Collect
 any pending ones in one list when reporting rather than deciding them in passing.
 
-Retrieval in the loop (RITP) complements this: evaluative and design judgments
-are calibrated against the closest published comparators before they are made,
-and an unchecked judgment is labelled uncalibrated. It is applied where each
-decision is made (search "RITP"): experiment-plan (metrics, extra blocks),
+### Retrieval in the loop (RITP)
+
+Evaluative, methodological and framing judgments are calibrated against the
+closest peer-reviewed target-venue comparators before they are made, and an
+unchecked judgment is labelled uncalibrated. During conversational Q&A, ad-hoc
+revisions or follow-up planning—even when the user proposes a candidate option—
+check the project's bibliography/notes and 2–4 closest published comparators
+before answering or presenting options on experimental protocol, evaluator or
+backbone scale and model-family independence, benchmark count or sample size,
+baseline/metric scope, or claim/mechanism framing. Use comparator conventions
+and statistical power to form a concrete recommendation rather than handing
+cost- or convenience-driven A/B choices to the user, leaving only genuine
+resource/scope commitments to the user. Skip academic literature checks only
+for pure engineering/API/SDK mechanics, internal table symmetry or layout
+edits, and mathematical derivations. Stage-specific RITP rules also apply at
+decision points (search "RITP"): experiment-plan (metrics, extra blocks),
 abstract-and-findings (Conclusion), limitation-and-risk-writer (borrowed
 evidence), citation-discipline (claim validation), section-guidance (baseline
 adaptations, weak arms), arxiv-packaging (title).
