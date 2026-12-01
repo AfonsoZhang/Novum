@@ -36,7 +36,11 @@ an explicit `read-only` sandbox (`sandbox: "read-only"`, enforced by default in
 both the MCP bridge and CLI runner so workspace files are never modified). Start
 a fresh read-only thread with the project directory, review brief (`prompt` or
 UTF-8 `promptFile` / `--spec`) and primary artifact paths; for a named skill
-include its absolute path. Use the configured `REVIEWER_MODEL` and
+include its absolute path, and except on zero-context raw-evidence audits
+(`claim-preservation.md`), include the active writing and claim policies
+(`claim-preservation.md`, `abstract-and-findings.md`, `ai-tone-guardrails.md`)
+in the reviewer's read list while withholding your own desired verdict. Use the
+configured `REVIEWER_MODEL` and
 `REVIEWER_EFFORT_DEEP` or `REVIEWER_EFFORT_REGULAR` (project keys `model`,
 `effort_deep`, `effort_regular`) when provided. Use exact `threadId` via
 `codex-reply` (or `codex_worker.py reply --thread-id <threadId>`) for a scoped
@@ -63,7 +67,10 @@ Use [reviewer independence](reviewer-independence.md) and [review tracing](revie
 for both routes. A full project review has [separate material and manuscript
 briefs](split-review.md). Reviewers form their first judgment from the source
 files without seeing the executor's interpretation or a peer verdict.
-Verify each major finding against its source. When reviewers disagree about
+Verify each major finding against its source: separate objective factual,
+numerical, denominator, citation, or format defects (adopt when verified) from
+conservative claim-weakening, defensive title qualifiers, or removal of
+supported analyses (reject under `claim-preservation.md`). When reviewers disagree about
 a consequential claim, compare their cited passages before seeking a second
 opinion. If the optional debate-hub is enabled and such a dispute remains,
 use its passive evidence board with the host's fresh subagents and, when

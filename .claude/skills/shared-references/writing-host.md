@@ -23,3 +23,10 @@ material. The sender checks the returned text against the originals, verifies
 numbers and citations, and decides which edits to adopt. A receiving
 Antigravity session completes its assignment directly. Report the actual tool
 and any model identity it exposes.
+
+When the author pauses compilation or re-review during iterative revisions, run
+only fast deterministic checks until a build or review is requested. When both
+Markdown and LaTeX drafts exist (or one file is designated authoritative), read
+the full authoritative file first to preserve manual edits before syncing and
+building; after compilation, confirm zero Overfull/Warning boxes and visually
+inspect rendered PDF pages for equation wrap, float placement, and page limits.
