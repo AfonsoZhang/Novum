@@ -115,6 +115,13 @@ seeing.
 - **Appears once, referenced throughout**. The same example in
   Figure 1 should reappear in the Methodology (as a walkthrough)
   and Experiments (as a case study).
+- **Restrained top-venue colouring**. Follow the schematic colouring
+  rules in `references/design-rules.md` (Section 3): neutral card
+  frames with soft pastel header strips for existing baselines,
+  quiet hit chips so dashed-red failure items pop, semantic
+  non-collision with the proposed-method panel, minimalist `a` / `b`
+  panel headers aligned with experimental plots, and at most one
+  dark focal anchor.
 
 ## 6. Tool recommendations
 

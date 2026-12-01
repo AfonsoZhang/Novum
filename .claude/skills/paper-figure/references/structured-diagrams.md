@@ -18,8 +18,38 @@ applicable, and meaning of each depicted relationship.
   containment, sequence, control or causality.
 
 Resolve ambiguity with the smallest necessary change. Labels on every edge
-and any particular layout, layer order, spacing or palette are not required.
-Use the existing review step without adding a separate audit or approval.
+and any particular layout, layer order, spacing or fixed hex palette are not
+required. Use the existing review step without adding a separate audit or
+approval.
+
+## Publication styling and colouring
+
+Default styling conventions for architecture diagrams, workflow schematics,
+and Figure 1 comparison panels (D2, Graphviz, Draw.io, authored SVG):
+
+- **Restrained pastel fills, dark text**: Use white or light-tinted fills
+  with crisp `0.9–1.5 pt` strokes and dark neutral text (`#0F172A` /
+  `#1E293B`). Avoid multiple full-width heavy dark/saturated title bars;
+  reserve at most one dark focal block for the final output or hero anchor.
+- **Figure–ground hierarchy**: In Existing-vs-Ours panels, keep existing
+  baselines on neutral grey/white cards with soft pastel header strips and
+  quiet hit chips so failures (`✗`, dashed soft-red) pop, while giving the
+  proposed method the primary signal hue family.
+- **Semantic consistency and cross-figure alignment**: Derive schematic
+  accents as soft tints of the manuscript's quantitative plot palette (e.g.,
+  Okabe-Ito or NMI pastel). Never assign a baseline's hue to a core module
+  of the proposed method, and never use error-red for beneficial pruning or
+  short-circuit branches (use neutral dashed slate plus a subtle positive
+  accent for savings).
+- **Dual encoding and grayscale safety**: Keep text labels, step numbers,
+  icons (`✓` / `⚠` / `✗`), and solid/dashed line styles intact so the
+  diagram remains readable in monochrome print and for colour-vision-deficient
+  readers without forcing harsh hues.
+- **Clean vector export**: Use explicit `#RRGGBB` hex colours (strip
+  `light-dark(...)` CSS wrappers). When rendering `.drawio` via a headless
+  browser/viewer, detach the pure `<svg>` from viewer toolbar chrome at
+  origin `(0, 0)` with exact `viewBox` dimensions before `page.pdf()`, then
+  verify with `audit_schematic_text.py` and `audit_figure_collisions.py`.
 
 ## Rendering and export
 
