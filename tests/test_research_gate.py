@@ -180,6 +180,51 @@ class ResearchGateSkillsControllerTests(unittest.TestCase):
         self.cli("gate", "delivery")
         self.assertEqual(self.cli("continue")["action"], "completed")
 
+    def test_frozen_split_approval_and_blind_experiment_verification(self):
+        self.exercise_eight_stages(self.ws)
+        self.assertTrue(self.cli("preflight")["validatorsAvailable"]["blindEval"])
+        research = self.ws / "research"
+        protocol = research / "protocol.md"
+        protocol.write_text(protocol.read_text().replace("| plan | research/planned-runs.json |",
+                                                         "| plan | research/split-manifest.json |"))
+        script = ROOT / ".claude/skills/experiment-bridge/scripts/blind_eval.py"
+        manifest = research / "split-manifest.json"
+        receipt = research / "eval-receipt.json"
+        (research / "inputs.json").write_text('[{"id":1}]')
+        labels = research / "labels.json"
+        labels.write_text('[{"id":1,"label":"yes"}]')
+        predictions = research / "predictions.csv"
+        predictions.write_text('id,prediction\n1,yes\n')
+        freeze = ["freeze-split", "--out", str(manifest), "--test-inputs", "research/inputs.json",
+                  "--test-labels", "research/labels.json", "--root", str(self.ws)]
+        run_cli(script, *freeze)
+        version = self.cli("gate", "plan")["result"]["approvalVersion"]
+        labels.write_text('[{"id":1,"label":"no"}]')
+        run_cli(script, *freeze)
+        stale = run_cli(CODEX_SCRIPT, "approve", "plan", "--root", str(self.ws), "--version", version,
+                        "--by", "test", "--response", "Approved", check=False)
+        self.assertNotEqual(stale.returncode, 0)
+        revised = self.cli("gate", "plan")["result"]["approvalVersion"]
+        self.assertNotEqual(revised, version)
+        self.cli("approve", "plan", "--version", revised, "--by", "test", "--response", "Approved")
+        self.assertIn("research/eval-receipt.json", self.cli("continue")["requiredArtifacts"])
+        missing = run_cli(CODEX_SCRIPT, "gate", "experiment", "--root", str(self.ws), check=False)
+        self.assertIn("Missing or empty required artifact", missing.stdout)
+        score = ["score", "--manifest", str(manifest), "--receipt", str(receipt),
+                 "--predictions", str(predictions), "--root", str(self.ws)]
+        run_cli(script, *score)
+        self.assertTrue(self.cli("gate", "experiment")["result"]["passed"])
+        run_cli(script, *score)
+        again = self.cli("gate", "experiment")["result"]
+        self.assertTrue(again["passed"])
+        self.assertIn("repeated_test_eval", " ".join(again["warnings"]))
+        predictions.write_text("id,prediction\n1,no\n")
+        changed = run_cli(CODEX_SCRIPT, "gate", "experiment", "--root", str(self.ws), check=False)
+        self.assertNotEqual(changed.returncode, 0)
+        self.assertIn("SHA-256 mismatch", " ".join(json.loads(changed.stdout)["result"]["errors"]))
+        self.cli("check", "run-records", "off")
+        self.assertTrue(self.cli("gate", "experiment")["result"]["passed"])
+
     def test_custom_mixed_paper_checks_both_committed_evidence_formats(self):
         self.exercise_eight_stages(self.ws)
         self.cli("paper-type", "resource and evaluation")

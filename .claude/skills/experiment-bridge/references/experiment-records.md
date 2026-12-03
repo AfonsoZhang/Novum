@@ -84,6 +84,37 @@ remain visible even when records are consistent: passing is not a claim of run
 completion, artifact validity or scientific acceptance. The helper does not choose
 attempts, aggregate results or verify source files.
 
+A nonempty planned `split` must match every observed attempt for that run.
+Retries must agree on `split` and `split_manifest_sha256`, including whether each
+value is supplied. Legacy records may omit both fields.
+
+## Frozen splits and blind scoring
+
+Run these commands from the workspace, with `BLIND` pointing to this skill's
+`scripts/blind_eval.py`. Relative paths resolve against `--root` (default `.`).
+
+```bash
+python3 "$BLIND" freeze-split --out research/split-manifest.json \
+  --train data/train.csv --val data/val.csv --test-inputs data/test.jsonl \
+  --test-labels data/labels.jsonl --group-field subject
+python3 "$BLIND" score --manifest research/split-manifest.json \
+  --predictions outputs/predictions.jsonl --receipt research/eval-receipt.json \
+  --code model.py --config config.json --run-id run-1
+python3 "$BLIND" verify --manifest research/split-manifest.json --receipt research/eval-receipt.json
+```
+
+Freeze accepts JSON arrays, JSONL and CSV. It checks sample IDs across splits,
+checks group separation from test when requested, and hashes each file. Test
+inputs omit the label field and cover exactly the IDs in the separate labels.
+Scoring checks the frozen test files and requires one prediction per test ID.
+Built-in `exact_match` and `accuracy` compare case-sensitive, whitespace-trimmed
+string values. Use `--scorer` at freeze time for a trusted Python scorer that
+returns a JSON object of named aggregate numeric metrics. Scoring prints only
+aggregate results and appends each successful evaluation to the same receipt.
+Read-only verification checks the frozen test files, optional scorer, receipt
+history and latest predictions, code and configs. Repeated evaluation raises a
+warning. SHA-256 records file integrity. Control access to label files separately.
+
 ## Aggregation
 
 Group by the actual experimental condition: dataset version, split/subset, method,

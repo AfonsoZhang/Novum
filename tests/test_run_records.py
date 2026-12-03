@@ -35,6 +35,26 @@ class RunRecordTests(unittest.TestCase):
         self.assertEqual(report['missing_run_ids'], ['b'])
         self.assertTrue(any('Duplicate run/attempt' in x for x in report['errors']))
 
+    def test_planned_split_required_on_each_attempt(self):
+        plan = [{'run_id': 'a', 'split': 'test'}]
+        attempt = {'run_id': 'a', 'status': 'completed'}
+        for split in ({}, {'split': 'val'}, {'split': ' test '}):
+            with self.subTest(split=split):
+                report = records.check(plan, [{**attempt, **split}])
+                self.assertIn('planned split', ' '.join(report['errors']))
+        self.assertTrue(records.check(plan, [{**attempt, 'split': 'test'}])['passed'])
+
+    def test_retries_cannot_mix_split_or_manifest(self):
+        for field in ('split', 'split_manifest_sha256'):
+            for second in ('different', None):
+                with self.subTest(field=field, second=second):
+                    first = {'run_id': 'a', 'attempt_id': '1', 'status': 'completed', field: 'original'}
+                    retry = {**first, 'attempt_id': '2', field: second}
+                    report = records.check([{'run_id': 'a'}], [first, retry])
+                    self.assertIn('mixed ' + field, ' '.join(report['errors']))
+                    retry[field] = 'original'
+                    self.assertTrue(records.check([{'run_id': 'a'}], [first, retry])['passed'])
+
     def test_invalid_metrics_and_unexplained_failures(self):
         for value in ('NaN', 'Infinity', '-inf', None, True, 'not measured'):
             with self.subTest(value=value):

@@ -26,12 +26,15 @@ def check(planned, observed, metrics=()):
     """Compare run/attempt identities without selecting or aggregating attempts."""
     errors = []
     plan_ids = []
+    planned_splits = {}
     for index, row in enumerate(planned, 1):
         run_id = row.get('run_id')
         if not isinstance(run_id, str) or not run_id.strip():
             errors.append(f'Plan row {index}: missing string run_id')
         else:
             plan_ids.append(run_id)
+            if row.get('split') not in (None, ''):
+                planned_splits[run_id] = row['split']
     for run_id, count in Counter(plan_ids).items():
         if count > 1:
             errors.append(f'Duplicate planned run_id: {run_id}')
@@ -41,6 +44,7 @@ def check(planned, observed, metrics=()):
     expected = set(plan_ids)
     seen = set()
     identities = set()
+    attempt_splits = {}
     statuses = Counter()
     reasons_required = {'failed', 'cancelled', 'excluded', 'skipped'}
     allowed = reasons_required | {'planned', 'pending', 'running', 'completed'}
@@ -61,6 +65,14 @@ def check(planned, observed, metrics=()):
         seen.add(run_id)
         if run_id not in expected:
             errors.append(f'{label}: unplanned run_id {run_id}')
+        if run_id in planned_splits and row.get('split') != planned_splits[run_id]:
+            errors.append(f'{label}: split differs from planned split for {run_id}')
+        for field in ('split', 'split_manifest_sha256'):
+            value = row.get(field)
+            if value == '':
+                value = None  # An empty CSV cell represents omitted metadata.
+            if value != attempt_splits.setdefault((run_id, field), value):
+                errors.append(f'{label}: mixed {field} across attempts of {run_id}')
         status = row.get('status')
         if not isinstance(status, str) or status not in allowed:
             errors.append(f'{label}: unknown status {status!r}')

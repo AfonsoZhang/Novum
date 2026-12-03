@@ -21,6 +21,8 @@ def claim_audit_file(root: Path) -> str:
 
 PLANNED_RUNS = "research/planned-runs.json"
 OBSERVED_RUNS = "research/observed-runs.json"
+SPLIT_MANIFEST = "research/split-manifest.json"
+EVAL_RECEIPT = "research/eval-receipt.json"
 SOURCE_SELECTION = "research/source-selection.json"
 SCRIPT_RECHECK = "A script skipped by this gate is now enabled. Re-run the gate."
 
@@ -57,8 +59,9 @@ def protocol_artifacts(root: Path) -> tuple[dict[str, list[str]] | None, list[st
                 errors.append(f"Invalid protocol artifact '{path}': {exc}")
                 continue
             files.setdefault(stage, []).append(rel)
-    if PLANNED_RUNS in files.get("plan", []) and OBSERVED_RUNS not in files.get("experiment", []):
-        files.setdefault("experiment", []).append(OBSERVED_RUNS)
+    for plan, experiment in ((PLANNED_RUNS, OBSERVED_RUNS), (SPLIT_MANIFEST, EVAL_RECEIPT)):
+        if plan in files.get("plan", []) and experiment not in files.get("experiment", []):
+            files.setdefault("experiment", []).append(experiment)
     return files, errors
 
 

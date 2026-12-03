@@ -17,7 +17,9 @@ The protocol can assign extra files to any stage from `plan` through `delivery`.
 
 Review and delivery use the audit emitted by `paper-claim-audit` in `paper/`, or the older workspace-root audit when the standard file is absent. Relative input paths resolve from the audit directory. Recovery checks the audited manuscript and result hashes before reporting completion.
 
-The project settings in `status.scriptChecks` govern the three external validators listed above. All default to enabled. The writing gate reports findings from the enabled LaTeX and figure checks as warnings for the host to verify against the source and rendered output. A gate reports an error if an enabled validator cannot run or the figure validator detects a Python syntax error. Record reviewer suggestions in the review summary. An optional suggestion can remain there through delivery.
+Declaring `research/split-manifest.json` as a plan artifact binds it to plan approval and requires `research/eval-receipt.json` at the experiment gate. With `run-records` enabled, the gate verifies the manifest, frozen test files, optional scorer, receipt history and latest predictions, code and configs. A SHA-256 mismatch blocks the gate. Repeated test evaluation produces a warning.
+
+The project settings in `status.scriptChecks` govern the external validators. All default to enabled. The writing gate reports findings from the enabled LaTeX and figure checks as warnings for the host to verify against the source and rendered output. A gate reports an error if an enabled validator cannot run or the figure validator detects a Python syntax error. Record reviewer suggestions in the review summary. An optional suggestion can remain there through delivery.
 
 ## Failure remediation
 

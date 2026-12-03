@@ -14,7 +14,7 @@ from models import (
     PRIMARY_ARTIFACT_BY_STAGE,
     script_check_settings,
 )
-from inputs import (OBSERVED_RUNS, PLANNED_RUNS, SOURCE_SELECTION, approval_matches, approval_version,
+from inputs import (EVAL_RECEIPT, OBSERVED_RUNS, PLANNED_RUNS, SOURCE_SELECTION, SPLIT_MANIFEST, approval_matches, approval_version,
                     audit_paper_claim_freshness, claim_audit_file, compute_stale_stages, protocol_artifacts,
                     retrieval_versions, rework_hashes, stage_expected_artifacts, stage_input_hashes, writing_files)
 from state import safe_local, stage_index, utc_now
@@ -36,6 +36,7 @@ def run_preflight(root: Path, state: dict, skill_root: Path) -> dict:
 
     validators = {
         "runRecords": run_records_script.is_file(),
+        "blindEval": (skill_root / "experiment-bridge/scripts/blind_eval.py").is_file(),
         "integrityPrecheck": integrity_script.is_file(),
         "figureValidator": figure_script.is_file(),
     }
@@ -165,6 +166,26 @@ def evaluate_stage_gate(
         if not abs_path.is_file() or abs_path.stat().st_size == 0:
             errors.append(f"Missing or empty required artifact for '{stage}': {rel}")
 
+    plan_artifacts = stage_expected_artifacts(root, state, "plan") if stage == "experiment" else []
+    if SPLIT_MANIFEST in plan_artifacts:
+        manifest = safe_local(root, SPLIT_MANIFEST)
+        receipt = safe_local(root, EVAL_RECEIPT)
+        if manifest.is_file() and receipt.is_file() and use_script("run-records"):
+            validator = skill_root / "experiment-bridge/scripts/blind_eval.py"
+            code, out = _run_python(validator, ["verify", "--manifest", str(manifest),
+                                                "--receipt", str(receipt), "--root", str(root)], root)
+            try:
+                report = json.loads(out)
+                if not all(isinstance(report[key], list) and all(isinstance(msg, str) for msg in report[key])
+                           for key in ("errors", "warnings")):
+                    raise ValueError
+                errors.extend(report["errors"])
+                warnings.extend(report["warnings"])
+                if (code != 0 or report["passed"] is not True) and not report["errors"]:
+                    errors.append("Blind evaluation verification failed")
+            except (ValueError, TypeError, KeyError):
+                errors.append("Blind evaluation validator could not run or returned an invalid report")
+
     primary_rel = PRIMARY_ARTIFACT_BY_STAGE[stage]
     primary_abs = safe_local(root, primary_rel)
     primary_content = primary_abs.read_text(encoding="utf-8") if primary_abs.is_file() else ""
@@ -200,7 +221,7 @@ def evaluate_stage_gate(
                 errors.append("Protocol must define at least one SCN-* acceptance/stopping criterion row")
 
         if stage == "experiment":
-            if PLANNED_RUNS in stage_expected_artifacts(root, state, "plan"):
+            if PLANNED_RUNS in plan_artifacts:
                 planned = safe_local(root, PLANNED_RUNS)
                 observed = safe_local(root, OBSERVED_RUNS)
                 validator = skill_root / "experiment-bridge/scripts/check_run_records.py"
