@@ -3,6 +3,13 @@
 All notable changes to **Novum** (formerly Auto-Research System) are documented in this file.
 Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [v1.6.1] — 2026-12-04
+
+### Highlights
+- **SHA-256 Frozen Splits & Blind Evaluation (`experiment-bridge`)**: Added `scripts/blind_eval.py` (`freeze-split`, `score`, `verify`) for JSON arrays, JSONL, and CSV datasets. Enforces sample-ID disjointness across `train`/`val`/`test`, optional group separation from test (`--group-field`), label-free `test_inputs` matched against separate `test_labels`, SHA-256 file integrity digests, aggregate-only scoring (built-in `exact_match`/`accuracy` or trusted `--scorer`), append-only locked evaluation receipts (`research/eval-receipt.json`) with repeated-evaluation warnings, and read-only receipt/code/config verification.
+- **Run-Record Split-Mixing Detection (`check_run_records.py`)**: Enforced that a nonempty planned `split` matches every observed attempt for that `run_id`, and that retries agree on both `split` and `split_manifest_sha256` (including omitted vs. supplied metadata), while staying backwards-compatible with legacy records.
+- **`research-gate` Blind-Eval Gate Integration**: Added `blindEval` preflight validation, automatic pairing of `research/split-manifest.json` (plan stage) with `research/eval-receipt.json` (experiment stage), and automated `blind_eval.py verify` checks during the `experiment` stage gate when `run-records` verification is enabled, covered by regression tests (`tests/test_blind_eval.py`, `tests/test_run_records.py`, `tests/test_research_gate.py`).
+
 ## [v1.6.0] — 2026-12-01
 
 ### Highlights

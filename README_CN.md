@@ -6,7 +6,7 @@
 
 **击碎科研壁垒，吾辈义不容辞！** 这套工具包含 17 个面向 Claude Code、Codex 和 Antigravity 的核心研究技能，主要服务于计算机科学研究。你可以带来一个问题、一组实验结果或一篇草稿，只做一次文献检索、改一张图，也可以从选题一直做到独立审查和复现材料交付。
 
-**v1.6 新增了什么？** 在三大宿主与实验规划中全面引入文献先行校准（`RITP`，基于同领域顶会标杆论文校准评测规模、跨模型族独立性与指标边界），为 `paper-writer` / `paper-polish` 补齐 CS/ML/NLP 论文版式规范、实验流程行话过滤与通用外部故障局限剔除，在 `paper-figure` 中新增顶会架构图克制配色与纯净矢量导出规范，并收紧独立审稿的结论保护上下文与迭代编译暂停检查。[更新日志](CHANGELOG.md) · [阶段控制器](.claude/skills/research-gate/SKILL.md) · [论文结论核查](.claude/skills/paper-claim-audit/SKILL.md)
+**v1.6.1 新增了什么？** 新增基于 SHA-256 的数据切分冻结与盲评工具（`blind_eval.py`）、计划与重试记录的切分混杂（split-mixing）检测，以及 `research-gate` 实验阶段的评测回执自动校验；延续 v1.6.0 的文献先行校准（`RITP`）、CS/ML/NLP 论文版式与行话过滤（`paper-writer` / `paper-polish`）及顶会配图克制配色规范（`paper-figure`）。[更新日志](CHANGELOG.md) · [盲评与运行记录](.claude/skills/experiment-bridge/references/experiment-records.md) · [阶段控制器](.claude/skills/research-gate/SKILL.md) · [论文结论核查](.claude/skills/paper-claim-audit/SKILL.md)
 
 ## 快速开始
 

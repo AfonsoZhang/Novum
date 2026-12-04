@@ -6,7 +6,7 @@
 
 A set of 17 core research skills for Claude Code, Codex and Antigravity, built primarily for computer science. Bring a question, an experiment directory or a draft. You can ask for one literature search or figure revision, or take a project from topic selection through independent review and a reproducible handoff.
 
-**New in v1.6.** Enforces literature-first comparator calibration (`RITP`) across all three hosts and extra-block experiment planning, adds CS/ML/NLP manuscript conventions with execution-jargon and generic-limitation guardrails (`paper-writer` / `paper-polish`), introduces restrained top-venue Figure 1 schematic colouring and clean SVG-to-PDF export rules (`paper-figure`), and tightens claim-preserving review routing and iterative build-hold checks. [Changelog](CHANGELOG.md) · [Gate controller](.claude/skills/research-gate/SKILL.md) · [Claim audit](.claude/skills/paper-claim-audit/SKILL.md)
+**New in v1.6.1.** Adds SHA-256 frozen-split blind evaluation (`blind_eval.py`), split-mixing checks across planned runs and retries, and automated receipt verification in `research-gate` (`experiment` stage), building on v1.6.0's literature-first comparator calibration (`RITP`), CS/ML/NLP manuscript guardrails (`paper-writer` / `paper-polish`), and restrained top-venue Figure 1 rules (`paper-figure`). [Changelog](CHANGELOG.md) · [Blind eval & records](.claude/skills/experiment-bridge/references/experiment-records.md) · [Gate controller](.claude/skills/research-gate/SKILL.md) · [Claim audit](.claude/skills/paper-claim-audit/SKILL.md)
 
 ## Get started
 
