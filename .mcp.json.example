@@ -1,9 +1,0 @@
-{
-  "mcpServers": {
-    "codex": {
-      "type": "stdio",
-      "command": "python3",
-      "args": ["${RESEARCH_ROOT}/.agents/mcp-servers/codex-exec/server.py"]
-    }
-  }
-}

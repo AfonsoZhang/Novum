@@ -97,7 +97,7 @@ PRESETS: Dict[str, Dict[str, Any]] = {
     # ── MCP servers that expose an agent as a tool ──────────────────────
     "codex-exec-mcp": {
         "kind": "mcp", "familyHint": "openai", "transport": "stdio",
-        "command": ["python3", "{root}/.agents/mcp-servers/codex-exec/server.py"],
+        "command": ["agy-codex-mcp"],
         "tool": "codex",
         "arguments": {"prompt": "{prompt}", "sandbox": "read-only", "cwd": "{cwd}", "model": "{model}"},
         "resultPath": "content",

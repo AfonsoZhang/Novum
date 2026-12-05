@@ -18,6 +18,8 @@ You’ll need Python 3.10+ and a host CLI you’ve signed in to. From the reposi
 | Codex | `bash install.sh --host codex` | `codex` |
 | Antigravity | `bash install.sh --host antigravity` | `agy` |
 
+For external Codex review, install the standalone `agy-codex` plugin before running the host installer. [Plugin index](.agents/mcp-servers/codex-exec/README.md)
+
 The session identifies its host. Codex and Antigravity share the same generated skill files, so both can use one checkout. A requested review uses a fresh host subagent by default. Select Codex for optional external review. If it is unavailable, the host records the fallback and uses a fresh local subagent. The manuscript reviewer reads the paper and figures; the materials auditor checks the underlying code, data and run records. [Reviewer selection](.claude/skills/shared-references/reviewer-routing.md)
 
 Each host drafts and polishes directly. Antigravity is the optional external writer for either task. Use an existing Antigravity MCP connection or set `ANTIGRAVITY_MCP_SERVER` to an installed Python adapter’s absolute path when configuring this repository for Claude Code or Codex. Existing server entries are preserved. Antigravity handles writing natively when it is the host. [Writing rules](.claude/skills/shared-references/writing-host.md)

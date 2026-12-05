@@ -39,14 +39,15 @@ copy_once "$ROOT/config/image-provider.example.json" "$ROOT/.tools/image-provide
 copy_once "$ROOT/config/reviewer.example.json" "$ROOT/.tools/reviewer.json"
 "$PY" "$ROOT/scripts/build_skills.py"
 
-render() { [ -e "$2" ] || { sed "s#\${RESEARCH_ROOT}#$ROOT#g" "$1" > "$2"; echo "created $2"; }; }
-if [ "$HOST" = claude ]; then
-  render "$ROOT/.mcp.json.example" "$ROOT/.mcp.json"
-  "$PY" "$ROOT/scripts/configure_codex.py" --host claude
-elif [ "$HOST" = antigravity ]; then
-  "$PY" "$ROOT/scripts/configure_antigravity.py"
-else
-  "$PY" "$ROOT/scripts/configure_codex.py"
+if [ "$HOST" = claude ] || [ "$HOST" = antigravity ]; then
+  if command -v agy-codex-register >/dev/null 2>&1; then
+    agy-codex-register --project "$ROOT" --host "$HOST"
+  else
+    echo "Optional Codex bridge setup: $ROOT/.agents/mcp-servers/codex-exec/README.md"
+  fi
+fi
+if [ "$HOST" != antigravity ]; then
+  "$PY" "$ROOT/scripts/configure_codex.py" --host "$HOST"
 fi
 
 # Optional: diagram rendering for paper-figure.

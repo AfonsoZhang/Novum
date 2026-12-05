@@ -45,13 +45,23 @@ class WritingHostTests(unittest.TestCase):
     def test_installers_preserve_both_optional_routes_and_existing_settings(self):
         with tempfile.TemporaryDirectory(prefix='research hosts ') as temp:
             root = Path(temp)
-            for name in ('config', '.claude', '.mcp.json.example'):
+            for name in ('config', '.claude'):
                 (root / name).symlink_to(ROOT / name, target_is_directory=(ROOT / name).is_dir())
             shutil.copytree(ROOT / 'scripts', root / 'scripts')
             shutil.copy(ROOT / 'install.sh', root)
             adapter = root / 'my writer.py'
             adapter.touch()
             env = dict(os.environ, ANTIGRAVITY_MCP_SERVER=str(adapter), WITH_DIAGRAMS='0')
+            custom = {'command': 'my-reviewer', 'args': ['--keep']}
+            (root / '.mcp.json').write_text(json.dumps({'mcpServers': {'codex': custom}}))
+            registrar = root / 'agy-codex-register'
+            registrar.write_text(
+                '#!/bin/sh\n'
+                'test "$1" = --project && test "$2" = "$PWD" && test "$3" = --host || exit 1\n'
+                'echo "$4" >> registrations\n'
+            )
+            registrar.chmod(0o755)
+            env['PATH'] = str(root) + os.pathsep + env['PATH']
             for host in ('antigravity', 'codex', 'claude', 'codex', 'antigravity'):
                 subprocess.run(['bash', str(root / 'install.sh'), '--host', host], cwd=root,
                                env=env, capture_output=True, check=True)
@@ -60,8 +70,8 @@ class WritingHostTests(unittest.TestCase):
             self.assertNotIn('claude_reviewer', codex)
             self.assertIn(str(adapter), codex)
             claude = json.loads((root / '.mcp.json').read_text())['mcpServers']
-            self.assertIn('codex', claude)
+            self.assertEqual((root / 'registrations').read_text().splitlines(),
+                             ['antigravity', 'claude', 'antigravity'])
+            self.assertEqual(claude['codex'], custom)
             self.assertEqual(claude['antigravity']['args'], [str(adapter)])
-            plugin = root / '.agents/plugins/codex-reviewer/mcp_config.json'
-            self.assertIn('codex', json.loads(plugin.read_text())['mcpServers'])
             self.assertEqual(json.loads((root / '.tools/reviewer.json').read_text())['backend'], 'native')

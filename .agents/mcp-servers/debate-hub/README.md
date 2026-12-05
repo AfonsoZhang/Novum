@@ -9,7 +9,7 @@
    - **Active driving (Hub → Agents):**
      - **Headless CLIs (`kind: "cli"`):** `claude`, `codex`, `gemini`, `kimi`, `agy`, `opencode`, or any custom read-only CLI command.
      - **Agent Client Protocol (`kind: "acp"`):** `gemini --acp`, `kimi acp`, `agy acp`, or any ACP-compliant agent over stdio (sets `plan`/read-only mode and rejects permission requests).
-     - **MCP-over-stdio & Streamable-HTTP (`kind: "mcp"`):** drives other MCP servers that expose agent tools (e.g., bundled `codex-exec`, `claude-reviewer`, or any remote MCP server).
+     - **MCP-over-stdio & Streamable-HTTP (`kind: "mcp"`):** drives other MCP servers that expose agent tools (e.g., the standalone `agy-codex-mcp`, the bundled `claude-reviewer`, or any remote MCP server).
      - **OpenAI-compatible HTTP (`kind: "http"`):** connects any OpenAI-compatible endpoint (DeepSeek, Qwen, Ollama, vLLM, OpenRouter, etc.) with bounded raw artifact excerpts.
    - **Passive open board (Agents → Hub):** any MCP-capable host or agent (Claude Code, Codex, Gemini CLI, Kimi, Antigravity, OpenCode, Cursor, Windsurf, custom subagents) can connect directly to `debate-hub` and collaborate via `debate_board_join`, `debate_board_read`, and `debate_board_post`.
 3. **Anti-contamination & reviewer independence:**

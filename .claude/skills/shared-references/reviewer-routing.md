@@ -43,7 +43,7 @@ in the reviewer's read list while withholding your own desired verdict. Use the
 configured `REVIEWER_MODEL` and
 `REVIEWER_EFFORT_DEEP` or `REVIEWER_EFFORT_REGULAR` (project keys `model`,
 `effort_deep`, `effort_regular`) when provided. Use exact `threadId` via
-`codex-reply` (or `codex_worker.py reply --thread-id <threadId>`) for a scoped
+`codex-reply` (or `agy-codex reply --thread-id <threadId>`) for a scoped
 follow-up on that review; never use `resume --last`. A new independent audit
 starts fresh.
 
@@ -55,8 +55,8 @@ starts fresh.
     `codex-wait`, inspect non-blockingly via `codex-status`, or abort via
     `codex-cancel`. Always check `codex-status` on an in-flight `jobId` before
     retrying an ambiguous call.
-  - **On Antigravity (`scripts/codex_worker.py`):** write the brief to a UTF-8
-    spec file and launch `python3 "$RESEARCH_ROOT/scripts/codex_worker.py" run --mode review --cwd <dir> --spec <file>`
+  - **On Antigravity (`agy-codex`):** write the brief to a UTF-8
+    spec file and launch `agy-codex run --mode review --cwd <dir> --spec <file>`
     via `run_command` (`WaitMsBeforeAsync: 500`, `NotificationTimeoutSeconds: 600`)
     for zero-polling reactive wakeup (or `--async` with `poll` / `wait` / `cancel`).
     Thread and job states share `~/.codex/state/codex-exec/` with the MCP bridge.
