@@ -93,6 +93,27 @@ class CodexExecBridge(unittest.TestCase):
                                 reply['result']['structuredContent']['summaryFile'])
             self.assertNotIn('private review findings', str(self.bridge.send_message.call_args_list))
 
+    def test_find_saved_threads_after_bridge_restart(self):
+        project = Path(self.tmp.name)
+        other = project / 'other'
+        other.mkdir()
+        self.call('codex', prompt='First', cwd=str(project), taskId='round-one')
+        with patch.dict(os.environ, {'FAKE_THREAD_ID': 'thread-2'}):
+            self.call('codex', prompt='Second', cwd=str(project), taskId='round-two')
+        with patch.dict(os.environ, {'FAKE_THREAD_ID': 'thread-3'}):
+            self.call('codex', prompt='Elsewhere', cwd=str(other))
+        self.bridge = load_bridge(self.tmp.name)
+        threads = self.call('codex-sessions', cwd=str(project))['result']['structuredContent']['sessions']
+        self.assertEqual([(s['threadId'], s['taskId']) for s in threads],
+                         [('thread-2', 'round-two'), ('thread-1', 'round-one')])
+        self.assertEqual(self.call('codex-sessions', cwd=str(project), limit=1)['result']['structuredContent'],
+                         {'sessions': threads[:1]})
+        self.bridge.CODEX_BIN = str(project / 'codex')
+        with patch.object(self.bridge, 'send_message'):
+            self.call('codex-reply', threadId=threads[1]['threadId'], prompt='Continue first', taskId='round-three')
+        latest = self.call('codex-sessions', cwd=str(project), limit=1)['result']['structuredContent']['sessions'][0]
+        self.assertEqual((latest['threadId'], latest['taskId']), ('thread-1', 'round-three'))
+
     def test_default_sandbox_is_read_only_and_prompt_file_supported(self):
         spec_file = Path(self.tmp.name) / 'brief.md'
         spec_file.write_text('Audit section 4 tables.', encoding='utf-8')

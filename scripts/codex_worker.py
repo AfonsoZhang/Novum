@@ -20,7 +20,6 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
-import glob
 import json
 import os
 import re
@@ -34,6 +33,9 @@ import uuid
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
+from codex_sessions import THREAD_ID_RE, project_sessions, session_cwd
+
+
 SCRIPT_ROOT = Path(__file__).resolve().parents[1]
 CODEX_BIN = os.environ.get("CODEX_BIN", "codex")
 CODEX_HOME = Path(os.environ.get("CODEX_HOME", str(Path.home() / ".codex"))).resolve()
@@ -41,7 +43,6 @@ STATE_DIR = Path(
     os.environ.get("CODEX_EXEC_STATE_DIR", str(CODEX_HOME / "state" / "codex-exec"))
 ).resolve()
 
-THREAD_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$")
 JOB_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")
 TASK_ID_RE = re.compile(r"[^A-Za-z0-9._-]+")
 VALID_EFFORTS = ("low", "medium", "high", "xhigh", "max", "ultra")
@@ -136,26 +137,7 @@ def remember_thread(thread_id: str, data: Dict[str, Any]) -> None:
 
 
 def resolve_session_cwd(thread_id: str) -> Optional[str]:
-    if not THREAD_ID_RE.match(thread_id):
-        return None
-    pattern = str(CODEX_HOME / "sessions" / "**" / f"*{thread_id}*.jsonl")
-    matches = glob.glob(pattern, recursive=True)
-    if not matches:
-        return None
-    matches.sort(key=os.path.getmtime, reverse=True)
-    try:
-        with open(matches[0], encoding="utf-8") as fh:
-            first_line = fh.readline().strip()
-        if not first_line:
-            return None
-        rec = json.loads(first_line)
-        if rec.get("type") == "session_meta":
-            payload = rec.get("payload") or {}
-            cwd = payload.get("cwd")
-            return str(cwd) if cwd else None
-    except (OSError, ValueError):
-        return None
-    return None
+    return session_cwd(CODEX_HOME, thread_id)
 
 
 def recall_thread(thread_id: str) -> Dict[str, Any]:
@@ -1091,6 +1073,15 @@ def cmd_status(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_sessions(args: argparse.Namespace) -> int:
+    try:
+        sessions = project_sessions(_threads_dir(), Path(args.cwd), args.limit)
+    except ValueError as exc:
+        raise SystemExit(f"ERROR: {exc}") from exc
+    print(json.dumps(sessions, ensure_ascii=False, indent=2))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Orchestrate OpenAI Codex CLI tasks synchronously or asynchronously.")
     sub = p.add_subparsers(dest="subcmd", required=True)
@@ -1113,7 +1104,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument("--startup-wait", type=float, default=0.15, help="Seconds to wait for initial thread.started in --async mode")
     p_run.set_defaults(func=cmd_run)
 
-    p_rep = sub.add_parser("reply", help="Continue an existing Codex session by exact thread UUID")
+    p_sessions = sub.add_parser("sessions", help="List this project's saved Codex worker and MCP threads as JSON")
+    p_sessions.add_argument("--cwd", default=".", help="Original project or worktree directory")
+    p_sessions.add_argument("--limit", type=int, default=20, help="Maximum number of threads, newest first")
+    p_sessions.set_defaults(func=cmd_sessions)
+
+    p_rep = sub.add_parser("resume", aliases=["reply"], help="Continue an existing Codex session by exact thread UUID")
     p_rep.add_argument("--thread-id", required=True, help="Exact thread UUID returned by `run`")
     p_rep.add_argument("--task-id", help="Optional slug for follow-up summary file")
     p_rep.add_argument("--spec", help="UTF-8 markdown follow-up file path")

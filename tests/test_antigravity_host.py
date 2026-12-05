@@ -386,6 +386,18 @@ class CodexWorkerCliTests(unittest.TestCase):
         self.assertEqual((self.repo / 'README.md').read_text(encoding='utf-8'), 'initial\n')
         self.assertFalse((self.repo / 'new_slice.py').exists())
 
+        sessions = json.loads(self.run_worker('sessions', '--cwd', str(self.repo), cwd=self.base).stdout)
+        self.assertEqual([(s['threadId'], s['taskId']) for s in sessions], [(tid, 'slice-a')])
+        worktree = self.wt_root / f'wt-{tid[:8]}'
+        self.assertEqual(json.loads(self.run_worker('sessions', cwd=worktree).stdout), sessions)
+        self.assertEqual(json.loads(self.run_worker('sessions', cwd=self.base).stdout), [])
+        self.run_worker('resume', '--thread-id', tid, '--prompt', 'Check the changes.',
+                        cwd=self.base, extra_env={'FAKE_THREAD_ID': tid})
+        resumed = self.logged_calls()[-1]
+        self.assertEqual(resumed['argv'][:3], ['exec', 'resume', tid])
+        self.assertEqual(Path(resumed['cwd']), worktree)
+        self.assertIn('sandbox_mode="workspace-write"', resumed['argv'])
+
         diff_out = self.run_worker('diff-worktree', '--thread-id', tid)
         self.assertIn('new_slice.py', diff_out.stdout)
 
@@ -393,6 +405,24 @@ class CodexWorkerCliTests(unittest.TestCase):
         self.assertEqual(applied.returncode, 0)
         self.assertEqual((self.repo / 'README.md').read_text(encoding='utf-8'), 'updated in worktree\n')
         self.assertEqual((self.repo / 'new_slice.py').read_text(encoding='utf-8'), 'VALUE = 42\n')
+
+    def test_resume_native_session_checks_rollout_identity(self):
+        tid = '019ab999-aaaa-bbbb-cccc-ddddeeeeffff'
+        sessions = self.codex_home / 'sessions'
+        sessions.mkdir(parents=True)
+        path = sessions / f'rollout-{tid}_segment.jsonl'
+        meta = {'type': 'session_meta', 'payload': {'id': 'another-id', 'cwd': str(self.repo)}}
+        path.write_text(json.dumps(meta) + '\n')
+        command = ['resume', '--thread-id', tid, '--prompt', 'Continue']
+        self.assertNotEqual(self.run_worker(*command, check=False).returncode, 0)
+        self.assertFalse(self.log_file.exists())
+        meta['payload']['id'] = tid
+        path.write_text(json.dumps(meta) + '\n')
+        self.run_worker(*command, cwd=self.base, extra_env={'FAKE_THREAD_ID': tid})
+        resumed = self.logged_calls()[0]
+        self.assertEqual(resumed['argv'][:3], ['exec', 'resume', tid])
+        self.assertEqual(Path(resumed['cwd']), self.repo)
+        self.assertIn('sandbox_mode="read-only"', resumed['argv'])
 
 
 if __name__ == '__main__':

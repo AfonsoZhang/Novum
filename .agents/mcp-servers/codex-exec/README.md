@@ -3,7 +3,7 @@
 Adapted from ARIS (`mcp-servers/codex-exec`, MIT; see `THIRD_PARTY_NOTICES.md`).
 
 On the Claude Code and Antigravity hosts, skills reach Codex through either:
-1. **The `codex` MCP server** (`.agents/mcp-servers/codex-exec/server.py`), exposing `codex`, `codex-reply`, `codex-status`, `codex-wait`, and `codex-cancel` (`mcp__codex__*` on Claude Code, or `call_mcp_tool` on Antigravity).
+1. **The `codex` MCP server** (`.agents/mcp-servers/codex-exec/server.py`), exposing `codex`, `codex-sessions`, `codex-reply`, `codex-status`, `codex-wait`, and `codex-cancel` (`mcp__codex__*` on Claude Code, or `call_mcp_tool` on Antigravity).
 2. **The headless & async CLI runner** (`scripts/codex_worker.py`), designed for Antigravity zero-blocking reactive background tasks (`run_command` with `WaitMsBeforeAsync: 500`) as well as detached `--async` background jobs (`poll`, `wait`, `cancel`) and isolated `--worktree` execution.
 
 Antigravity’s CLI worker and project MCP registration return the completion status, thread ID and result path. Read that file when the answer or failure details are needed. Detached launches also return a job ID for waiting or cancellation. The Antigravity MCP registration enables this behavior with `--receipt-only`.
@@ -33,6 +33,7 @@ Deep reviews at `high` / `xhigh` effort or parallel split reviews can run 10–3
 | Tool | Purpose |
 |---|---|
 | `codex` | Start a new Codex session (`sandbox: "read-only"` default; accepts `prompt`, `promptFile`, `model`, `config`, `sandbox`, `cwd`, `worktree`, `taskId`, `async`). Synchronous calls return `{status, threadId, summaryFile}` with `--receipt-only` and `{threadId, content}` otherwise; `async: true` returns `{jobId, status, threadId, summaryFile}` immediately. |
+| `codex-sessions` | List saved worker and MCP threads for the specified project or worktree (`cwd`, default current directory). Returns `threadId`, last recorded `taskId` and `updatedAt`, newest first (`limit` defaults to 20). |
 | `codex-reply` | Continue an existing thread by exact `threadId`, preserving saved `model`, `config`, `sandbox`, and worktree `cwd`. Supports `promptFile` and `async: true`. |
 | `codex-status` | Non-blocking check for one `jobId` (with dead-worker reconciliation) or list of recent async jobs when `jobId` is omitted. |
 | `codex-wait` | Wait up to `timeoutSeconds` (default `60`, max `600`) for one `jobId` or parallel `jobIds: [...]`. Returns `{status: "running", timedOut: true}` cleanly if still running so bounded waits never trigger hard MCP timeouts. |
@@ -57,10 +58,13 @@ python3 "$RESEARCH_ROOT/scripts/codex_worker.py" wait --job-id <JOB_A> --job-id 
 python3 "$RESEARCH_ROOT/scripts/codex_worker.py" cancel --job-id <JOB_ID>
 
 # 3. Exact-UUID follow-up & isolated parallel worktrees (--mode code --worktree)
-python3 "$RESEARCH_ROOT/scripts/codex_worker.py" reply --thread-id <THREAD_ID> --spec <followup.md>
+python3 "$RESEARCH_ROOT/scripts/codex_worker.py" sessions --cwd /abs/path/to/project
+python3 "$RESEARCH_ROOT/scripts/codex_worker.py" resume --thread-id <THREAD_ID> --spec <followup.md>
 python3 "$RESEARCH_ROOT/scripts/codex_worker.py" diff-worktree --thread-id <THREAD_ID>
 python3 "$RESEARCH_ROOT/scripts/codex_worker.py" apply-worktree --thread-id <THREAD_ID> --cleanup
 ```
+
+After restarting Antigravity, select the intended thread from the project list. The `resume` command also accepts an exact native Codex session ID when its local rollout is available. The existing `reply` command remains an alias.
 
 ## Argument Mapping
 

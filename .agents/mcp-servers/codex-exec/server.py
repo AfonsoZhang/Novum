@@ -12,7 +12,6 @@ Thread and async job states are persisted under `~/.codex/state/codex-exec/{thre
 from __future__ import annotations
 
 import datetime as dt
-import glob
 import json
 import os
 import queue
@@ -28,6 +27,10 @@ import uuid
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
+from codex_sessions import THREAD_ID_RE, project_sessions, session_cwd
+
+
 SERVER_NAME = "codex-exec"
 SERVER_VERSION = "1.1.0"
 CODEX_BIN = os.environ.get("CODEX_BIN", "codex")
@@ -40,7 +43,6 @@ ASYNC_START_WAIT_SEC = float(os.environ.get("CODEX_EXEC_ASYNC_START_WAIT_SEC", "
 DEBUG_LOG = os.environ.get("CODEX_EXEC_DEBUG_LOG", "")
 
 # IDs become state file names: reject anything that could escape state directories
-THREAD_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$")
 JOB_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")
 TASK_ID_RE = re.compile(r"[^A-Za-z0-9._-]+")
 
@@ -129,27 +131,7 @@ def thread_file(thread_id: str) -> Path:
 
 
 def resolve_session_cwd(thread_id: str) -> Optional[str]:
-    """Inspect ~/.codex/sessions/**/*<thread_id>*.jsonl for actual worktree cwd."""
-    if not THREAD_ID_RE.match(thread_id):
-        return None
-    pattern = str(CODEX_HOME / "sessions" / "**" / f"*{thread_id}*.jsonl")
-    matches = glob.glob(pattern, recursive=True)
-    if not matches:
-        return None
-    matches.sort(key=os.path.getmtime, reverse=True)
-    try:
-        with open(matches[0], encoding="utf-8") as fh:
-            first_line = fh.readline().strip()
-        if not first_line:
-            return None
-        rec = json.loads(first_line)
-        if rec.get("type") == "session_meta":
-            payload = rec.get("payload") or {}
-            cwd = payload.get("cwd")
-            return str(cwd) if cwd else None
-    except (OSError, ValueError):
-        return None
-    return None
+    return session_cwd(CODEX_HOME, thread_id)
 
 
 def recall_thread(thread_id: str) -> Dict[str, Any]:
@@ -983,6 +965,17 @@ TOOLS = [
         },
     },
     {
+        "name": "codex-sessions",
+        "description": "Find saved worker and MCP threads for a project, newest first. Pass the selected threadId to codex-reply.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "cwd": {"type": "string", "description": "Original project or worktree directory. Defaults to the server cwd."},
+                "limit": {"type": "integer", "minimum": 1, "default": 20},
+            },
+        },
+    },
+    {
         "name": "codex-reply",
         "description": (
             "Continue a Codex conversation by exact `threadId` (`resume --last` is never used). "
@@ -1074,6 +1067,13 @@ def handle_call(
     name = params.get("name")
     args = params.get("arguments") or {}
     progress_token = (params.get("_meta") or {}).get("progressToken")
+
+    if name == "codex-sessions":
+        try:
+            sessions = project_sessions(_threads_dir(), Path(args.get("cwd", ".")), args.get("limit", 20))
+        except (TypeError, ValueError) as exc:
+            return error_response(request_id, -32602, str(exc))
+        return structured_response(request_id, {"sessions": sessions})
 
     if name == "codex-status":
         job_id = args.get("jobId")
@@ -1211,6 +1211,7 @@ def handle_call(
                 "cwd": actual_cwd,
                 "origin_cwd": origin_cwd,
                 "worktree": worktree,
+                "task_id": task_id,
             })
         return tool_result(request_id, outcome, summary_file)
 
@@ -1221,6 +1222,8 @@ def handle_call(
     if not THREAD_ID_RE.match(str(thread_id)):
         return error_response(request_id, -32602, "invalid threadId")
     remembered = recall_thread(str(thread_id))
+    if not remembered:
+        return error_response(request_id, -32602, f"thread state not found: {thread_id}")
     run_cwd = str(remembered.get("cwd") or os.getcwd())
     origin_cwd = str(remembered.get("origin_cwd") or run_cwd)
     sandbox = str(remembered.get("sandbox") or DEFAULT_SANDBOX)
@@ -1267,6 +1270,8 @@ def handle_call(
         output_file=summary_file,
     )
     outcome.thread_id = outcome.thread_id or str(thread_id)
+    if not outcome.error and not outcome.cancelled:
+        remember_thread(str(thread_id), dict(remembered, task_id=task_id, updated_at=_utc_now()))
     return tool_result(request_id, outcome, summary_file)
 
 
