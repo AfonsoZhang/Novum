@@ -349,6 +349,16 @@ def read_prompt_source(spec: Optional[str], prompt: Optional[str]) -> str:
     return text
 
 
+def reserve_summary(tasks_dir: Path, task_id: str) -> Path:
+    path = tasks_dir / f"{task_id}-summary.md"
+    try:
+        path.touch(mode=0o600, exist_ok=False)
+    except FileExistsError:
+        path = tasks_dir / f"{task_id}-{uuid.uuid4().hex}-summary.md"
+        path.touch(mode=0o600, exist_ok=False)
+    return path
+
+
 def sanitize_task_id(raw: Optional[str], prefix: str) -> str:
     if raw:
         cleaned = TASK_ID_RE.sub("-", raw.strip()).strip("-")
@@ -462,7 +472,7 @@ def execute_codex(
                 except OSError:
                     pass
 
-    if summary_path.exists():
+    if summary_path.exists() and summary_path.stat().st_size:
         file_msg = summary_path.read_text(encoding="utf-8", errors="replace").strip()
         if file_msg:
             last_message = file_msg
@@ -482,62 +492,22 @@ def execute_codex(
     )
 
 
-def print_receipt(meta: Dict[str, Any], message: str, error: Optional[str]) -> None:
-    print("=== CODEX_WORKER_RECEIPT ===")
-    for k in (
-        "status",
-        "job_id",
-        "thread_id",
-        "task_id",
-        "mode",
-        "sandbox",
-        "model",
-        "effort",
-        "worktree",
-        "origin_cwd",
-        "actual_cwd",
-        "summary_file",
-        "tokens",
-    ):
-        if k in meta and meta[k] is not None:
-            print(f"{k}: {meta[k]}")
-    print("=== CODEX_OUTPUT_START ===")
-    if error:
-        print(f"[ERROR] {error}")
-    if message:
-        if len(message) > 8000:
-            print(message[:8000])
-            print(f"\n...[truncated {len(message) - 8000} chars; read full output in {meta.get('summary_file')}]")
-        else:
-            print(message)
-    print("=== CODEX_OUTPUT_END ===")
+def receipt_fields(rec: Dict[str, Any], *, include_job_id: bool = False) -> Dict[str, Any]:
+    status = rec["status"]
+    path = rec.get("summary_file")
+    if status in ("error", "failed", "cancelled"):
+        # The job record also exists when Codex failed before producing an answer.
+        path = str(job_file(rec["job_id"]))
+    fields = {"status": status, "thread_id": rec.get("thread_id"), "summary_file": path}
+    if include_job_id or status in ("queued", "running"):
+        fields["job_id"] = rec["job_id"]
+    return fields
 
 
-def print_async_receipt(rec: Dict[str, Any]) -> None:
-    print("=== CODEX_ASYNC_RECEIPT ===")
-    fields = (
-        ("status", rec.get("status")),
-        ("job_id", rec.get("job_id")),
-        ("thread_id", rec.get("thread_id")),
-        ("task_id", rec.get("task_id")),
-        ("mode", rec.get("mode")),
-        ("sandbox", rec.get("sandbox")),
-        ("model", rec.get("model") or "(config.toml default)"),
-        ("effort", (rec.get("config") or {}).get("model_reasoning_effort") or "(config.toml default)"),
-        ("worktree", rec.get("worktree")),
-        ("pid", rec.get("pid")),
-        ("child_pid", rec.get("child_pid")),
-        ("origin_cwd", rec.get("origin_cwd")),
-        ("actual_cwd", rec.get("actual_cwd")),
-        ("summary_file", rec.get("summary_file")),
-        ("job_file", str(job_file(rec["job_id"]))),
-    )
-    for k, v in fields:
-        if v is not None:
-            print(f"{k}: {v}")
-    if rec.get("error"):
-        print(f"error: {rec['error']}")
-    print("=== CODEX_ASYNC_END ===")
+def print_receipt(rec: Dict[str, Any], *, detached: bool = False) -> None:
+    print("=== CODEX_ASYNC_RECEIPT ===" if detached else "=== CODEX_WORKER_RECEIPT ===")
+    for key, value in receipt_fields(rec, include_job_id=detached).items():
+        print(f"{key}: {value if value is not None else '-'}")
 
 
 def _run_job_record(job_id: str, record: Dict[str, Any], full_prompt: str) -> Tuple[Dict[str, Any], int]:
@@ -713,7 +683,7 @@ def _spawn_detached_job(job_id: str, record: Dict[str, Any], full_prompt: str, s
             break
         time.sleep(0.03)
 
-    print_async_receipt(snap)
+    print_receipt(snap, detached=True)
     return 1 if snap.get("status") in ("failed", "cancelled") else 0
 
 
@@ -786,7 +756,7 @@ def cmd_run(args: argparse.Namespace) -> int:
     task_id = sanitize_task_id(args.task_id, mode)
     tasks_dir = origin_cwd / ".codex-tasks"
     tasks_dir.mkdir(parents=True, exist_ok=True)
-    summary_file = tasks_dir / f"{task_id}-summary.md"
+    summary_file = reserve_summary(tasks_dir, task_id)
 
     config_obj: Dict[str, Any] = {}
     if effort:
@@ -848,8 +818,7 @@ def cmd_run(args: argparse.Namespace) -> int:
         return _spawn_detached_job(job_id, record, full_prompt, args.startup_wait)
 
     finished, code = _run_job_record(job_id, record, full_prompt)
-    receipt = json.loads((tasks_dir / f"{task_id}-meta.json").read_text(encoding="utf-8"))
-    print_receipt(receipt, finished.get("last_message") or "", finished.get("error"))
+    print_receipt(dict(finished, status="error" if code else "ok"))
     return code
 
 
@@ -878,7 +847,7 @@ def cmd_reply(args: argparse.Namespace) -> int:
     task_id = sanitize_task_id(args.task_id, f"reply-{thread_id[:8]}")
     tasks_dir = origin_cwd / ".codex-tasks"
     tasks_dir.mkdir(parents=True, exist_ok=True)
-    summary_file = tasks_dir / f"{task_id}-summary.md"
+    summary_file = reserve_summary(tasks_dir, task_id)
 
     # Never pass --worktree on resume: running with cwd=actual_cwd stays inside the existing worktree!
     argv = [
@@ -935,62 +904,29 @@ def cmd_reply(args: argparse.Namespace) -> int:
         return _spawn_detached_job(job_id, record, full_prompt, args.startup_wait)
 
     finished, code = _run_job_record(job_id, record, full_prompt)
-    receipt = json.loads((tasks_dir / f"{task_id}-meta.json").read_text(encoding="utf-8"))
-    print_receipt(receipt, finished.get("last_message") or "", finished.get("error"))
+    print_receipt(dict(finished, status="error" if code else "ok"))
     return code
-
-
-def _job_summary_dict(rec: Dict[str, Any]) -> Dict[str, Any]:
-    start_ts = _parse_iso(rec.get("created_at"))
-    end_ts = _parse_iso(rec.get("completed_at")) or time.time()
-    elapsed = round(max(0.0, end_ts - start_ts), 2) if start_ts else 0.0
-    return {
-        "job_id": rec["job_id"],
-        "status": rec["status"],
-        "thread_id": rec.get("thread_id"),
-        "task_id": rec.get("task_id"),
-        "mode": rec.get("mode"),
-        "sandbox": rec.get("sandbox"),
-        "model": rec.get("model") or "(config.toml default)",
-        "effort": (rec.get("config") or {}).get("model_reasoning_effort") or "(config.toml default)",
-        "worktree": bool(rec.get("worktree", False)),
-        "origin_cwd": rec.get("origin_cwd"),
-        "actual_cwd": rec.get("actual_cwd"),
-        "summary_file": rec.get("summary_file"),
-        "elapsed_seconds": elapsed,
-        "last_event": rec.get("last_event"),
-        "event_count": rec.get("event_count", 0),
-        "tokens": format_tokens(rec.get("usage")),
-        "error": rec.get("error"),
-        "last_message": rec.get("last_message") or "",
-    }
 
 
 def cmd_poll(args: argparse.Namespace) -> int:
     if args.list or not args.job_id:
-        jobs = [_job_summary_dict(r) for r in list_jobs(limit=args.limit)]
+        jobs = [receipt_fields(r, include_job_id=True) for r in list_jobs(limit=args.limit)]
         if args.json:
             print(json.dumps({"jobs": jobs}, indent=2, ensure_ascii=False))
         elif not jobs:
             print("No Codex jobs recorded.")
         else:
             for j in jobs:
-                print(
-                    f"{j['job_id']}  status={j['status']:<9}  thread={j['thread_id'] or '-':<36}  "
-                    f"elapsed={j['elapsed_seconds']}s  task={j['task_id']}"
-                )
+                print(f"{j['job_id']}  {j['status']}  {j['thread_id'] or '-'}  {j['summary_file']}")
         return 0
 
     rec = load_job(args.job_id.strip())
     if rec is None:
         raise SystemExit(f"ERROR: job not found: {args.job_id}")
-    summary = _job_summary_dict(rec)
     if args.json:
-        print(json.dumps(summary, indent=2, ensure_ascii=False))
-    elif summary["status"] in ("queued", "running"):
-        print_async_receipt(rec)
+        print(json.dumps(receipt_fields(rec), indent=2, ensure_ascii=False))
     else:
-        print_receipt(summary, summary["last_message"], summary["error"])
+        print_receipt(rec)
     return 0
 
 
@@ -1013,7 +949,7 @@ def cmd_wait(args: argparse.Namespace) -> int:
             break
         time.sleep(min(0.25, max(0.02, deadline - time.monotonic())))
 
-    summaries = [_job_summary_dict(r) for r in records]
+    summaries = [receipt_fields(r, include_job_id=len(records) > 1) for r in records]
     timed_out = any(s["status"] in ("queued", "running") for s in summaries)
     has_failed = any(s["status"] in ("failed", "cancelled") for s in summaries)
 
@@ -1021,11 +957,8 @@ def cmd_wait(args: argparse.Namespace) -> int:
         payload = summaries[0] if len(summaries) == 1 else {"timed_out": timed_out, "jobs": summaries}
         print(json.dumps(payload, indent=2, ensure_ascii=False))
     else:
-        for rec, s in zip(records, summaries):
-            if s["status"] in ("queued", "running"):
-                print_async_receipt(rec)
-            else:
-                print_receipt(s, s["last_message"], s["error"])
+        for rec in records:
+            print_receipt(rec, detached=len(records) > 1)
 
     if timed_out:
         return 2
@@ -1045,9 +978,9 @@ def cmd_cancel(args: argparse.Namespace) -> int:
         rec["completed_at"] = _utc_now()
         rec = save_job(jid, rec)
     if args.json:
-        print(json.dumps(_job_summary_dict(rec), indent=2, ensure_ascii=False))
+        print(json.dumps(receipt_fields(rec), indent=2, ensure_ascii=False))
     else:
-        print_async_receipt(rec)
+        print_receipt(rec)
     return 0
 
 

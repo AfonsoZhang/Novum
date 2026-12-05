@@ -70,7 +70,7 @@ class AntigravityConfigTests(unittest.TestCase):
             manifest = json.loads((plugin_dir / 'plugin.json').read_text(encoding='utf-8'))
             self.assertEqual(manifest['name'], 'codex-reviewer')
             first = json.loads(mcp_path.read_text(encoding='utf-8'))
-            self.assertIn('codex', first['mcpServers'])
+            self.assertIn('--receipt-only', first['mcpServers']['codex']['args'])
             self.assertEqual(first['mcpServers']['codex']['command'], 'python3')
             self.assertTrue(
                 first['mcpServers']['codex']['args'][0].endswith('.agents/mcp-servers/codex-exec/server.py')
@@ -275,6 +275,12 @@ class CodexWorkerCliTests(unittest.TestCase):
             '--task-id', 't1-r2',
             '--prompt', 'Verify updated caption.',
         )
+        for response, task in ((res, 't1'), (rep, 't1-r2')):
+            fields = dict(line.split(': ', 1) for line in response.stdout.splitlines()[1:])
+            self.assertEqual(set(fields), {'status', 'thread_id', 'summary_file'})
+            self.assertEqual(fields['status'], 'ok')
+            self.assertEqual(Path(fields['summary_file']), self.repo / '.codex-tasks' / f'{task}-summary.md')
+            self.assertEqual(Path(fields['summary_file']).read_text().strip(), 'Structured audit findings')
         self.assertEqual(rep.returncode, 0)
         second_argv = self.logged_calls()[1]['argv']
         self.assertEqual(second_argv[:3], ['exec', 'resume', '019ab000-1111-2222-3333-444455556666'])
@@ -303,7 +309,8 @@ class CodexWorkerCliTests(unittest.TestCase):
         waited = self.run_worker('wait', '--job-id', job_id, '--timeout', '5', '--json')
         waited_data = json.loads(waited.stdout)
         self.assertEqual(waited_data['status'], 'completed')
-        self.assertEqual(waited_data['last_message'], 'Structured audit findings')
+        self.assertEqual(set(waited_data), {'status', 'thread_id', 'summary_file'})
+        self.assertEqual(Path(waited_data['summary_file']).read_text().strip(), 'Structured audit findings')
 
         # Test cancelling a slow detached job.
         slow = self.run_worker(
@@ -360,7 +367,8 @@ class CodexWorkerCliTests(unittest.TestCase):
             waited = self.run_worker('wait', '--job-id', job_id, '--timeout', '5', '--json', cwd=self.base)
             result = json.loads(waited.stdout)
             self.assertEqual(result['status'], 'completed')
-            self.assertEqual(result['last_message'], 'Structured audit findings')
+            self.assertEqual(set(result), {'status', 'thread_id', 'summary_file'})
+            self.assertEqual(Path(result['summary_file']).read_text().strip(), 'Structured audit findings')
             self.assertEqual(Path(meta['job_file']), self.base / 'relative state' / 'jobs' / f'{job_id}.json')
             command = ['reply', '--thread-id', result['thread_id']]
         self.assertFalse((self.repo / 'relative state').exists())

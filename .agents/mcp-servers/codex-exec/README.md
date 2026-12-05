@@ -6,6 +6,8 @@ On the Claude Code and Antigravity hosts, skills reach Codex through either:
 1. **The `codex` MCP server** (`.agents/mcp-servers/codex-exec/server.py`), exposing `codex`, `codex-reply`, `codex-status`, `codex-wait`, and `codex-cancel` (`mcp__codex__*` on Claude Code, or `call_mcp_tool` on Antigravity).
 2. **The headless & async CLI runner** (`scripts/codex_worker.py`), designed for Antigravity zero-blocking reactive background tasks (`run_command` with `WaitMsBeforeAsync: 500`) as well as detached `--async` background jobs (`poll`, `wait`, `cancel`) and isolated `--worktree` execution.
 
+Antigravity’s CLI worker and project MCP registration return the completion status, thread ID and result path. Read that file when the answer or failure details are needed. Detached launches also return a job ID for waiting or cancellation. The Antigravity MCP registration enables this behavior with `--receipt-only`.
+
 Both interfaces share the same state directory (`~/.codex/state/codex-exec/{threads,jobs}/`, overridable via `CODEX_EXEC_STATE_DIR`), enforce explicit `read-only` sandboxing by default so reviews never inherit `danger-full-access` from `~/.codex/config.toml`, and resume sessions strictly by exact `threadId` (`resume --last` is never used).
 
 ## Register
@@ -21,7 +23,7 @@ Requirements: `codex` on PATH and logged in (a version with `codex exec resume`)
 - **Antigravity (`install.sh --host antigravity`):** registers the project-local plugin under `.agents/plugins/codex-reviewer/` (`plugin.json` + `mcp_config.json`) without modifying global `~/.gemini/config/mcp_config.json`. Manual global registration:
 
   ```bash
-  agy mcp add codex -- python3 "$PWD/.agents/mcp-servers/codex-exec/server.py"
+  agy mcp add codex -- python3 "$PWD/.agents/mcp-servers/codex-exec/server.py" --receipt-only
   ```
 
 ## MCP Tools & Asynchronous Execution
@@ -30,7 +32,7 @@ Deep reviews at `high` / `xhigh` effort or parallel split reviews can run 10–3
 
 | Tool | Purpose |
 |---|---|
-| `codex` | Start a new Codex session (`sandbox: "read-only"` default; accepts `prompt`, `promptFile`, `model`, `config`, `sandbox`, `cwd`, `worktree`, `taskId`, `async`). Synchronous calls return `{threadId, content}`; `async: true` returns `{jobId, status, threadId, summaryFile}` immediately. |
+| `codex` | Start a new Codex session (`sandbox: "read-only"` default; accepts `prompt`, `promptFile`, `model`, `config`, `sandbox`, `cwd`, `worktree`, `taskId`, `async`). Synchronous calls return `{status, threadId, summaryFile}` with `--receipt-only` and `{threadId, content}` otherwise; `async: true` returns `{jobId, status, threadId, summaryFile}` immediately. |
 | `codex-reply` | Continue an existing thread by exact `threadId`, preserving saved `model`, `config`, `sandbox`, and worktree `cwd`. Supports `promptFile` and `async: true`. |
 | `codex-status` | Non-blocking check for one `jobId` (with dead-worker reconciliation) or list of recent async jobs when `jobId` is omitted. |
 | `codex-wait` | Wait up to `timeoutSeconds` (default `60`, max `600`) for one `jobId` or parallel `jobIds: [...]`. Returns `{status: "running", timedOut: true}` cleanly if still running so bounded waits never trigger hard MCP timeouts. |

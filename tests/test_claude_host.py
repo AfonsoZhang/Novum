@@ -75,6 +75,24 @@ class CodexExecBridge(unittest.TestCase):
         for flag in ('gpt-test', 'sandbox_mode="read-only"', 'model_reasoning_effort="high"'):
             self.assertIn(flag, resumed)
 
+    def test_receipt_only_keeps_answers_and_events_out_of_host_context(self):
+        answer = 'private review findings ' * 1000
+        with patch.object(self.bridge, 'RECEIPT_ONLY', True), patch.dict(os.environ, {'FAKE_REPLY_TEXT': answer}):
+            first = self.call('codex', prompt='Review', cwd=self.tmp.name, taskId='audit')
+            reply = self.call('codex-reply', prompt='Revise', threadId='thread-1', taskId='audit')
+            start = self.call('codex', prompt='Inspect', cwd=self.tmp.name, **{'async': True})
+            job = start['result']['structuredContent']['jobId']
+            done = self.call('codex-wait', jobId=job, timeoutSeconds=5)
+            status = self.call('codex-status', jobId=job)
+            for response in (first, reply, done, status):
+                self.assertNotIn('private review findings', str(response))
+                fields = response['result']['structuredContent']
+                self.assertEqual(set(fields), {'status', 'threadId', 'summaryFile'})
+                self.assertEqual(Path(fields['summaryFile']).read_text().rstrip(), answer.rstrip())
+            self.assertNotEqual(first['result']['structuredContent']['summaryFile'],
+                                reply['result']['structuredContent']['summaryFile'])
+            self.assertNotIn('private review findings', str(self.bridge.send_message.call_args_list))
+
     def test_default_sandbox_is_read_only_and_prompt_file_supported(self):
         spec_file = Path(self.tmp.name) / 'brief.md'
         spec_file.write_text('Audit section 4 tables.', encoding='utf-8')

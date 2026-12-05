@@ -46,6 +46,7 @@ TASK_ID_RE = re.compile(r"[^A-Za-z0-9._-]+")
 
 SANDBOX_MODES = ["read-only", "workspace-write", "danger-full-access"]
 DEFAULT_SANDBOX = "read-only"
+RECEIPT_ONLY = "--receipt-only" in sys.argv
 
 _stdout_lock = threading.Lock()
 _state_lock = threading.Lock()
@@ -199,6 +200,16 @@ def ensure_git_exclude(cwd: Path, entry: str = ".codex-tasks/") -> None:
                 fh.write(f"{prefix}{entry}\n")
     except (OSError, subprocess.SubprocessError):
         pass
+
+
+def reserve_summary(tasks_dir: Path, task_id: str) -> Path:
+    path = tasks_dir / f"{task_id}-summary.md"
+    try:
+        path.touch(mode=0o600, exist_ok=False)
+    except FileExistsError:
+        path = tasks_dir / f"{task_id}-{uuid.uuid4().hex}-summary.md"
+        path.touch(mode=0o600, exist_ok=False)
+    return path
 
 
 def sanitize_task_id(raw: Optional[str], prefix: str = "mcp") -> str:
@@ -516,11 +527,12 @@ def run_codex(
                 outcome.error = event.get("message") or outcome.error
             if on_event is not None:
                 on_event(event, outcome)
-            send_message({
-                "jsonrpc": "2.0",
-                "method": "codex/event",
-                "params": {"_meta": {"requestId": request_id, "threadId": outcome.thread_id}, "msg": event},
-            })
+            if not RECEIPT_ONLY:
+                send_message({
+                    "jsonrpc": "2.0",
+                    "method": "codex/event",
+                    "params": {"_meta": {"requestId": request_id, "threadId": outcome.thread_id}, "msg": event},
+                })
             progress(etype)
             service_inbox()
     finally:
@@ -539,7 +551,7 @@ def run_codex(
                 except OSError:
                     pass
 
-    if output_file is not None and output_file.exists():
+    if output_file is not None and output_file.exists() and output_file.stat().st_size:
         try:
             disk_msg = output_file.read_text(encoding="utf-8", errors="replace").strip()
             if disk_msg:
@@ -660,7 +672,17 @@ def _job_elapsed_seconds(rec: Dict[str, Any]) -> float:
     return round(max(0.0, end_ts - start_ts), 2)
 
 
-def _format_job_payload(rec: Dict[str, Any], timed_out: bool = False) -> Dict[str, Any]:
+def _format_job_payload(rec: Dict[str, Any], timed_out: bool = False, *, include_job_id: bool = False) -> Dict[str, Any]:
+    if RECEIPT_ONLY:
+        status = rec["status"]
+        result = {"status": status, "threadId": rec.get("thread_id"), "summaryFile": rec.get("summary_file")}
+        if status in ("failed", "cancelled"):
+            result["summaryFile"] = str(job_file(rec["job_id"]))
+        if include_job_id or status in ("queued", "running"):
+            result["jobId"] = rec["job_id"]
+        if timed_out:
+            result["timedOut"] = True
+        return result
     payload: Dict[str, Any] = {
         "jobId": rec["job_id"],
         "status": rec["status"],
@@ -889,7 +911,18 @@ def cancel_async_job(job_id: str) -> Optional[Dict[str, Any]]:
 
 # ─── MCP response formatting & tool surface ──────────────────────────────────
 
-def tool_result(request_id: Any, outcome: CallOutcome) -> Dict[str, Any]:
+def tool_result(request_id: Any, outcome: CallOutcome, summary_file: Optional[Path] = None) -> Dict[str, Any]:
+    if RECEIPT_ONLY:
+        assert summary_file is not None
+        if outcome.error:
+            summary_file = summary_file.with_suffix(".error.md")
+            summary_file.write_text(outcome.error + "\n", encoding="utf-8")
+        elif not summary_file.is_file():
+            summary_file.write_text(outcome.last_message or "", encoding="utf-8")
+        return structured_response(request_id, {
+            "status": "error" if outcome.error else "ok",
+            "threadId": outcome.thread_id, "summaryFile": str(summary_file),
+        }, is_error=bool(outcome.error))
     if outcome.error:
         text = outcome.error
         result: Dict[str, Any] = {
@@ -1020,11 +1053,11 @@ def error_response(request_id: Any, code: int, message: str) -> Dict[str, Any]:
 
 def _prepare_summary_file(origin_cwd: Path, task_id: Optional[str], is_async: bool) -> Tuple_Path:
     tid = sanitize_task_id(task_id, "mcp")
-    if is_async or task_id:
+    if is_async or task_id or RECEIPT_ONLY:
         ensure_git_exclude(origin_cwd)
         tasks_dir = origin_cwd / ".codex-tasks"
         tasks_dir.mkdir(parents=True, exist_ok=True)
-        return tid, tasks_dir / f"{tid}-summary.md"
+        return tid, reserve_summary(tasks_dir, tid) if RECEIPT_ONLY else tasks_dir / f"{tid}-summary.md"
     return tid, None
 
 
@@ -1053,7 +1086,7 @@ def handle_call(
             payload = _format_job_payload(rec)
             return structured_response(request_id, payload)
         limit = int(args.get("limit") or 20)
-        jobs = [_format_job_payload(r) for r in list_jobs(limit=limit)]
+        jobs = [_format_job_payload(r, include_job_id=True) for r in list_jobs(limit=limit)]
         return structured_response(request_id, {"jobs": jobs})
 
     if name == "codex-wait":
@@ -1072,7 +1105,7 @@ def handle_call(
                 return error_response(request_id, -32602, f"job not found: {missing.args[0]}")
             all_done = all(r["status"] not in ("queued", "running") for r in recs)
             has_error = any(r["status"] in ("failed", "cancelled") for r in recs)
-            items = [_format_job_payload(r, timed_out=(r["status"] in ("queued", "running"))) for r in recs]
+            items = [_format_job_payload(r, timed_out=(r["status"] in ("queued", "running")), include_job_id=True) for r in recs]
             return structured_response(
                 request_id,
                 {"allDone": all_done, "timedOut": not all_done, "jobs": items},
@@ -1086,6 +1119,8 @@ def handle_call(
             return error_response(request_id, -32602, f"job not found: {single_id}")
         still_running = rec["status"] in ("queued", "running")
         payload = _format_job_payload(rec, timed_out=still_running)
+        if RECEIPT_ONLY:
+            return structured_response(request_id, payload, is_error=rec["status"] in ("failed", "cancelled"))
         if still_running:
             return structured_response(
                 request_id,
@@ -1144,14 +1179,14 @@ def handle_call(
                 task_id=task_id,
                 summary_file=summary_file,
             )
-            payload = _format_job_payload(rec)
+            payload = _format_job_payload(rec, include_job_id=True)
             is_err = rec["status"] in ("failed", "cancelled")
             summary_txt = (
                 rec.get("error")
                 if is_err
                 else f"Started async Codex job {rec['job_id']} (status={rec['status']}, threadId={rec.get('thread_id')})"
             )
-            return structured_response(request_id, payload, text=summary_txt, is_error=is_err)
+            return structured_response(request_id, payload, text=None if RECEIPT_ONLY else summary_txt, is_error=is_err)
 
         outcome = run_codex(
             argv,
@@ -1177,7 +1212,7 @@ def handle_call(
                 "origin_cwd": origin_cwd,
                 "worktree": worktree,
             })
-        return tool_result(request_id, outcome)
+        return tool_result(request_id, outcome, summary_file)
 
     # codex-reply
     thread_id = args.get("threadId") or args.get("conversationId")
@@ -1212,14 +1247,14 @@ def handle_call(
             summary_file=summary_file,
             resume_thread=str(thread_id),
         )
-        payload = _format_job_payload(rec)
+        payload = _format_job_payload(rec, include_job_id=True)
         is_err = rec["status"] in ("failed", "cancelled")
         summary_txt = (
             rec.get("error")
             if is_err
             else f"Started async Codex reply job {rec['job_id']} on thread {thread_id} (status={rec['status']})"
         )
-        return structured_response(request_id, payload, text=summary_txt, is_error=is_err)
+        return structured_response(request_id, payload, text=None if RECEIPT_ONLY else summary_txt, is_error=is_err)
 
     outcome = run_codex(
         argv,
@@ -1232,7 +1267,7 @@ def handle_call(
         output_file=summary_file,
     )
     outcome.thread_id = outcome.thread_id or str(thread_id)
-    return tool_result(request_id, outcome)
+    return tool_result(request_id, outcome, summary_file)
 
 
 def handle_request(

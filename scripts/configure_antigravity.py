@@ -21,15 +21,14 @@ def configure(root: Path) -> Path:
     else:
         data = {'mcpServers': {}}
     servers = data.setdefault('mcpServers', {})
-    if 'codex' in servers:
+    script = str(root / '.agents' / 'mcp-servers' / 'codex-exec' / 'server.py')
+    server = servers.setdefault('codex', {'command': 'python3', 'args': [script]})
+    if server.get('command') == 'python3' and server.get('args') == [script]:
+        server['args'] = [script, '--receipt-only']
+    else:
         print(f'Preserved existing MCP configuration: codex in {mcp_path}')
         return mcp_path
 
-    script = str(root / '.agents' / 'mcp-servers' / 'codex-exec' / 'server.py')
-    servers['codex'] = {
-        'command': 'python3',
-        'args': [script],
-    }
     mcp_path.write_text(json.dumps(data, indent=2) + '\n', encoding='utf-8')
     print(f'Configured {mcp_path}')
     return mcp_path
