@@ -1,7 +1,7 @@
 # agy-codex
 
 Antigravity’s Codex plugin, MCP server and worker CLI are maintained in
-[AfonsoZhang/agy-codex](https://github.com/AfonsoZhang/agy-codex) (private repository).
+[AfonsoZhang/agy-codex](https://github.com/AfonsoZhang/agy-codex).
 The installation guide is also available locally at `../agy-codex/README.md`
 when both repositories are checked out side by side.
 
