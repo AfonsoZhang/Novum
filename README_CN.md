@@ -18,7 +18,7 @@
 | Codex | `bash install.sh --host codex` | `codex` |
 | Antigravity | `bash install.sh --host antigravity` | `agy` |
 
-如需用外部 Codex 审查，先安装独立插件 `agy-codex`，再运行上面的宿主安装命令。[插件索引](.agents/mcp-servers/codex-exec/README.md)
+如需注册外部 Codex 审查插件，先单独安装 `agy-codex`，再给上面的 Antigravity 或 Claude Code 安装命令加上 `--with-agy-codex`。[插件索引](.agents/mcp-servers/codex-exec/README.md)
 
 当前会话决定宿主。Codex 和 Antigravity 共用一份生成的技能文件，可以在同一份仓库里交替使用。请求审查时，默认由当前宿主新建子代理。可指定 Codex 做外部审查；Codex 不可用时记录原因，改用本地子代理。论文审稿人读正文和图表，材料审查者核对代码、数据和运行记录。[审查规则](.claude/skills/shared-references/reviewer-routing.md)
 

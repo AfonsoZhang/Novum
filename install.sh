@@ -4,12 +4,26 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export RESEARCH_ROOT="$ROOT"
 HOST=claude
-if [ "${1:-}" = "--host" ] && [ "$#" = 2 ]; then
-  HOST="$2"
-elif [ "$#" != 0 ]; then
-  echo "Usage: bash install.sh [--host claude|codex|antigravity]" >&2; exit 2
+WITH_AGY_CODEX=0
+usage() { echo "Usage: bash install.sh [--host claude|codex|antigravity] [--with-agy-codex]" >&2; exit 2; }
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --host) [ "$#" -ge 2 ] || usage; HOST="$2"; shift 2 ;;
+    --with-agy-codex) WITH_AGY_CODEX=1; shift ;;
+    *) usage ;;
+  esac
+done
+case "$HOST" in claude|codex|antigravity) ;; *) usage ;; esac
+if [ "$WITH_AGY_CODEX" = 1 ]; then
+  if [ "$HOST" = codex ]; then
+    echo "--with-agy-codex supports the antigravity and claude hosts." >&2
+    exit 2
+  fi
+  if ! command -v agy-codex-register >/dev/null 2>&1; then
+    echo "Install agy-codex first. See $ROOT/.agents/mcp-servers/codex-exec/README.md" >&2
+    exit 1
+  fi
 fi
-case "$HOST" in claude|codex|antigravity) ;; *) echo "Unknown host: $HOST" >&2; exit 2 ;; esac
 PY="${PYTHON:-python3}"
 
 # Create a venv and install requirements; prefer uv when present (no ensurepip needed).
@@ -39,12 +53,8 @@ copy_once "$ROOT/config/image-provider.example.json" "$ROOT/.tools/image-provide
 copy_once "$ROOT/config/reviewer.example.json" "$ROOT/.tools/reviewer.json"
 "$PY" "$ROOT/scripts/build_skills.py"
 
-if [ "$HOST" = claude ] || [ "$HOST" = antigravity ]; then
-  if command -v agy-codex-register >/dev/null 2>&1; then
-    agy-codex-register --project "$ROOT" --host "$HOST"
-  else
-    echo "Optional Codex bridge setup: $ROOT/.agents/mcp-servers/codex-exec/README.md"
-  fi
+if [ "$WITH_AGY_CODEX" = 1 ]; then
+  agy-codex-register --project "$ROOT" --host "$HOST"
 fi
 if [ "$HOST" != antigravity ]; then
   "$PY" "$ROOT/scripts/configure_codex.py" --host "$HOST"

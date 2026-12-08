@@ -65,13 +65,17 @@ class WritingHostTests(unittest.TestCase):
             for host in ('antigravity', 'codex', 'claude', 'codex', 'antigravity'):
                 subprocess.run(['bash', str(root / 'install.sh'), '--host', host], cwd=root,
                                env=env, capture_output=True, check=True)
+            self.assertFalse((root / 'registrations').exists())
+            for host in ('antigravity', 'claude'):
+                subprocess.run(['bash', str(root / 'install.sh'), '--host', host, '--with-agy-codex'],
+                               cwd=root, env=env, capture_output=True, check=True)
             codex = (root / '.codex/config.toml').read_text()
             self.assertEqual(codex.count('[mcp_servers.antigravity]'), 1)
             self.assertNotIn('claude_reviewer', codex)
             self.assertIn(str(adapter), codex)
             claude = json.loads((root / '.mcp.json').read_text())['mcpServers']
             self.assertEqual((root / 'registrations').read_text().splitlines(),
-                             ['antigravity', 'claude', 'antigravity'])
+                             ['antigravity', 'claude'])
             self.assertEqual(claude['codex'], custom)
             self.assertEqual(claude['antigravity']['args'], [str(adapter)])
             self.assertEqual(json.loads((root / '.tools/reviewer.json').read_text())['backend'], 'native')
