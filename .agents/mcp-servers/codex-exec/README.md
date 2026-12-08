@@ -1,9 +1,9 @@
 # agy-codex
 
-Antigravity’s Codex plugin, MCP server and worker CLI are maintained together
-in the standalone `agy-codex` repository. In the standard local layout, the source and
-installation guide are in the sibling checkout at `../agy-codex/README.md`
-(relative to the Novum root).
+Antigravity’s Codex plugin, MCP server and worker CLI are maintained in
+[AfonsoZhang/agy-codex](https://github.com/AfonsoZhang/agy-codex) (private repository).
+The installation guide is also available locally at `../agy-codex/README.md`
+when both repositories are checked out side by side.
 
 Install from that checkout with `uv tool install .`, then run
 `bash install.sh --host antigravity` from Novum to register the plugin.
