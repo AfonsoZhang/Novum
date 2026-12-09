@@ -121,6 +121,11 @@ arrows show data flow.
   Detector".
 - **Inputs and outputs explicit**: the figure shows the overall
   input and output of the method at its boundary.
+- **Preserve mechanism density when simplifying diagrams**: when refining or
+  simplifying an architecture diagram, strip decorative title banners and
+  unaudited back-of-the-envelope approximations (`≈ 0 ms`), but retain concrete
+  scoring formulas, decision thresholds, recursion/feedback loop arrows, and
+  modular/plug-and-play boundaries.
 
 ## 6. Tool recommendations
 

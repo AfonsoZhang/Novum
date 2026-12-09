@@ -53,6 +53,10 @@ Use dual encoding. Every series is distinguished by at least two
 visual channels (colour and shape, or colour and line style). A
 reader who prints the paper in black and white should still be
 able to tell curves apart.
+Keep each method's colour invariant across panels; when two methods share
+coincident trajectories (e.g., identical `(x0, y0) -> (x1, y1)` shifts), offset
+them as symmetric parallel arrows in their native colours inside an inset rather
+than inventing a new merged `"both"` colour/series.
 
 ## 4. Highlight Ours rule
 
@@ -80,6 +84,9 @@ parity.
   orders of magnitude; always label the scale as log.
 - Error bars or confidence intervals should appear when multiple
   runs exist; report the methodology in the caption.
+- When adding a zoom inset to separate clustered points or trajectories, set major
+  tick intervals and subtle minor gridlines finer than the effect size (e.g., 4-pp
+  major ticks with 2-pp dotted minor gridlines for 5–8 pp shifts).
 
 ## 6. Canvas sizing and style consistency
 

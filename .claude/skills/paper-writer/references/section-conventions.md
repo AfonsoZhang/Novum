@@ -81,6 +81,12 @@ For empirical ML/NLP papers:
 - Format multi-suite comparison tables as clean white `booktabs` tables (`\textbf{}`
   best, `\underline{}` runner-up, and `$\uparrow$`/`$\downarrow$` polarity arrows on
   strictly monotonic metrics only; avoid colored heatmap fills).
+- Never wrap wide tables in `\resizebox` to force-fit columns (which silently shrinks
+  glyphs to unreadable `4–6 pt` without LaTeX warnings); instead set an explicit native
+  font floor (`>= 7.5 pt`), promote wide tables to `table*`, wrap headers (`p{...}`),
+  and tighten `\tabcolsep`. In two-column conference papers (e.g., ACL/EMNLP) with
+  unlimited appendices, switch dense multi-table appendices to `\clearpage\onecolumn\appendix`
+  with a hyperlinked **Contents** summary table (`\ref` + `\pageref`).
 
 Common faults:
 - Inline interpretation inside Results (that is the Discussion's job): limit
@@ -111,6 +117,26 @@ listicles or re-reciting §5 decimals); (2) enter *Target / Scaling Regimes* via
 primary structural drivers (e.g., scale, false-positive suppression, token/security
 payoffs), phrasing favorable secondary domain properties with calibrated nuance
 (`typically, though not exclusively`) and avoiding speculative over-extrapolation.
+
+Additional CS/ML Discussion & combined `Discussion and Conclusion` guardrails:
+- **No invented consensus strawmen or bogus scarcity premises**: Do not claim prior work
+  assumed an unverified restriction (e.g., "readout must be pointwise" when set/graph
+  baselines exist) or justify a model variant via fake resource scarcity ("teams without
+  an open-weight reranker"). Derive deployment rules strictly from measured trade-offs
+  (footprint, cutoff budget, cold-start vs. memorized domain priors).
+- **Mechanism vs. supervision scale (avoid "cheap substitute" framing)**: When a
+  structural mechanism with lightweight calibration matches or beats heavily trained
+  baselines, attribute the result to *what brute-force supervision optimizes vs. misses*
+  (e.g., marginal relevance vs. conditional structural closure) so standalone efficacy
+  and plug-and-play composition with upstream priors share one coherent explanation.
+- **Separate offline pretraining from per-pool retraining**: When extrapolating to
+  dynamic downstream regimes (e.g., personal agents, churning tool/MCP pools), never
+  claim retrieval training is "impossible" if offline zero-shot models apply; bound the
+  claim specifically to per-pool/transductive retraining being *impractical* under churn.
+- **Zero overlap in combined `Discussion and Conclusion`**: Keep Discussion free of
+  headline score recaps (owning *why* and *when/where to deploy*), and give `Conclusion`
+  a complete 3–4 sentence quantitative closure (problem, mechanism, and headline anchors)
+  rather than a 1-sentence stub or a paraphrase of Discussion.
 
 This is where hedging belongs.
 
