@@ -6,7 +6,7 @@
 
 A set of 17 core research skills for Claude Code, Codex and Antigravity, built primarily for computer science. Bring a question, an experiment directory or a draft. You can ask for one literature search or figure revision, or take a project from topic selection through independent review and a reproducible handoff.
 
-**New in v1.6.1.** Adds SHA-256 frozen-split blind evaluation (`blind_eval.py`), split-mixing checks across planned runs and retries, and automated receipt verification in `research-gate` (`experiment` stage), building on v1.6.0's literature-first comparator calibration (`RITP`), CS/ML/NLP manuscript guardrails (`paper-writer` / `paper-polish`), and restrained top-venue Figure 1 rules (`paper-figure`). [Changelog](CHANGELOG.md) · [Blind eval & records](.claude/skills/experiment-bridge/references/experiment-records.md) · [Gate controller](.claude/skills/research-gate/SKILL.md) · [Claim audit](.claude/skills/paper-claim-audit/SKILL.md)
+**New in v1.7.0.** Decouples external Codex orchestration into the standalone [`agy-codex`](https://github.com/AfonsoZhang/agy-codex) plugin with explicit `--with-agy-codex` opt-in installation, and adds CS/ML Discussion/Conclusion, wide-table legibility, and figure-redesign guardrails (`paper-writer` / `paper-polish` / `paper-figure`), building on v1.6.1's SHA-256 blind evaluation (`blind_eval.py`) and literature-first calibration (`RITP`). [Changelog](CHANGELOG.md) · [Plugin index](.agents/mcp-servers/codex-exec/README.md) · [Blind eval & records](.claude/skills/experiment-bridge/references/experiment-records.md) · [Gate controller](.claude/skills/research-gate/SKILL.md)
 
 ## Get started
 

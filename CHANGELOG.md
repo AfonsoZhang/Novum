@@ -3,6 +3,16 @@
 All notable changes to **Novum** (formerly Auto-Research System) are documented in this file.
 Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [v1.7.0] — 2026-12-10
+
+### Highlights
+- **Standalone `agy-codex` Plugin Decoupling & Opt-In Registration**: Extracted the external Codex MCP server, headless worker CLI, and Antigravity setup helpers (`.agents/mcp-servers/codex-exec/server.py`, `scripts/codex_worker.py`, `scripts/configure_antigravity.py`, `.mcp.json.example`) into the standalone [`agy-codex`](https://github.com/AfonsoZhang/agy-codex) repository. Updated `install.sh` to make external Codex plugin registration explicitly opt-in via `--with-agy-codex` for Antigravity and Claude Code hosts, keeping default installs self-contained, and aligned `GEMINI.md`, `config/antigravity/host.md`, `reviewer-routing.md`, `debate-hub`, and host tests.
+- **CS/ML Discussion/Conclusion & Table Legibility Guardrails (`paper-writer`, `paper-polish`)**: Upgraded `section-conventions.md` to forbid `\resizebox` shrinking on wide tables (requiring `>= 7.5 pt` native font floors, `table*` promotion, wrapped headers, and `\clearpage\onecolumn\appendix` with a hyperlinked Contents table for dense two-column appendices), block invented consensus strawmen and bogus resource-scarcity premises, keep mechanism-vs-supervision attribution coherent, distinguish offline pretraining from per-pool retraining under churn, and eliminate overlap in combined `Discussion and Conclusion` sections.
+- **Figure Redesign & Inset Precision Rules (`paper-figure`)**: Expanded `figure-designer` (`solution-overview.md` and `experimental-results.md`) to preserve mechanism density (concrete scoring formulas, decision thresholds, recursion/feedback arrows, modular boundaries) when simplifying diagrams, keep method colours invariant across panels with symmetric parallel arrows in insets instead of inventing merged `"both"` colours, and scale zoom-inset tick intervals and subtle minor gridlines finer than the effect size.
+
+### Upgrade Notes
+- Users migrating from `v1.6.x` who want external Codex reviews in Antigravity or Claude Code should install [`agy-codex`](https://github.com/AfonsoZhang/agy-codex) separately and run `bash install.sh --host antigravity --with-agy-codex` or `bash install.sh --host claude --with-agy-codex`.
+
 ## [v1.6.1] — 2026-12-04
 
 ### Highlights
