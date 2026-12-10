@@ -6,7 +6,7 @@
 
 A set of 17 core research skills for Claude Code, Codex and Antigravity, built primarily for computer science. Bring a question, an experiment directory or a draft. You can ask for one literature search or figure revision, or take a project from topic selection through independent review and a reproducible handoff.
 
-**New in v1.7.0.** Decouples external Codex orchestration into the standalone [`agy-codex`](https://github.com/AfonsoZhang/agy-codex) plugin with explicit `--with-agy-codex` opt-in installation, and adds CS/ML Discussion/Conclusion, wide-table legibility, and figure-redesign guardrails (`paper-writer` / `paper-polish` / `paper-figure`), building on v1.6.1's SHA-256 blind evaluation (`blind_eval.py`) and literature-first calibration (`RITP`). [Changelog](CHANGELOG.md) · [Plugin index](.agents/mcp-servers/codex-exec/README.md) · [Blind eval & records](.claude/skills/experiment-bridge/references/experiment-records.md) · [Gate controller](.claude/skills/research-gate/SKILL.md)
+**New in v1.7.0.** Decouples external Codex orchestration into the standalone [`agy-codex`](https://github.com/AfonsoZhang/agy-codex) plugin, and adds CS/ML Discussion/Conclusion, wide-table legibility, and figure-redesign guardrails (`paper-writer` / `paper-polish` / `paper-figure`), building on v1.6.1's SHA-256 blind evaluation (`blind_eval.py`) and literature-first calibration (`RITP`). [Changelog](CHANGELOG.md) · [Plugin index](.agents/mcp-servers/codex-exec/README.md) · [Blind eval & records](.claude/skills/experiment-bridge/references/experiment-records.md) · [Gate controller](.claude/skills/research-gate/SKILL.md)
 
 ## Get started
 
@@ -18,7 +18,7 @@ You’ll need Python 3.10+ and a host CLI you’ve signed in to. From the reposi
 | Codex | `bash install.sh --host codex` | `codex` |
 | Antigravity | `bash install.sh --host antigravity` | `agy` |
 
-To register the optional external Codex reviewer, install `agy-codex` separately and add `--with-agy-codex` to the Antigravity or Claude Code install command. [Plugin index](.agents/mcp-servers/codex-exec/README.md)
+For Antigravity, install `agy-codex` 2.0 separately and add `--with-agy-codex` to the Antigravity setup command. If using the original v1.7.0 tag, omit the flag and run `agy-codex-register --project .` from the repository root after setup. [Plugin index](.agents/mcp-servers/codex-exec/README.md)
 
 The session identifies its host. Codex and Antigravity share the same generated skill files, so both can use one checkout. A requested review uses a fresh host subagent by default. Select Codex for optional external review. If it is unavailable, the host records the fallback and uses a fresh local subagent. The manuscript reviewer reads the paper and figures; the materials auditor checks the underlying code, data and run records. [Reviewer selection](.claude/skills/shared-references/reviewer-routing.md)
 

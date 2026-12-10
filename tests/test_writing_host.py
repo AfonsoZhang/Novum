@@ -57,8 +57,8 @@ class WritingHostTests(unittest.TestCase):
             registrar = root / 'agy-codex-register'
             registrar.write_text(
                 '#!/bin/sh\n'
-                'test "$1" = --project && test "$2" = "$PWD" && test "$3" = --host || exit 1\n'
-                'echo "$4" >> registrations\n'
+                'test "$#" = 2 && test "$1" = --project && test "$2" = "$RESEARCH_ROOT" || exit 1\n'
+                'echo "$2" >> "$RESEARCH_ROOT/registrations"\n'
             )
             registrar.chmod(0o755)
             env['PATH'] = str(root) + os.pathsep + env['PATH']
@@ -66,16 +66,27 @@ class WritingHostTests(unittest.TestCase):
                 subprocess.run(['bash', str(root / 'install.sh'), '--host', host], cwd=root,
                                env=env, capture_output=True, check=True)
             self.assertFalse((root / 'registrations').exists())
-            for host in ('antigravity', 'claude'):
-                subprocess.run(['bash', str(root / 'install.sh'), '--host', host, '--with-agy-codex'],
-                               cwd=root, env=env, capture_output=True, check=True)
+            subprocess.run(['bash', str(root / 'install.sh'), '--host', 'antigravity', '--with-agy-codex'],
+                           cwd=root.parent, env=env, capture_output=True, check=True)
             codex = (root / '.codex/config.toml').read_text()
             self.assertEqual(codex.count('[mcp_servers.antigravity]'), 1)
             self.assertNotIn('claude_reviewer', codex)
             self.assertIn(str(adapter), codex)
             claude = json.loads((root / '.mcp.json').read_text())['mcpServers']
-            self.assertEqual((root / 'registrations').read_text().splitlines(),
-                             ['antigravity', 'claude'])
+            self.assertEqual((root / 'registrations').read_text().splitlines(), [str(root)])
             self.assertEqual(claude['codex'], custom)
             self.assertEqual(claude['antigravity']['args'], [str(adapter)])
             self.assertEqual(json.loads((root / '.tools/reviewer.json').read_text())['backend'], 'native')
+
+    def test_unsupported_agy_codex_hosts_fail_before_setup(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            installer = root / 'install.sh'
+            shutil.copy(ROOT / 'install.sh', installer)
+            for args in ([], ['--host', 'claude'], ['--host', 'codex']):
+                with self.subTest(args=args):
+                    result = subprocess.run(['bash', str(installer), '--with-agy-codex', *args],
+                                            cwd=root, capture_output=True, text=True)
+                    self.assertEqual(result.returncode, 2)
+                    self.assertIn('requires --host antigravity', result.stderr)
+                    self.assertEqual(list(root.iterdir()), [installer])

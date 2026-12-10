@@ -5,7 +5,11 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export RESEARCH_ROOT="$ROOT"
 HOST=claude
 WITH_AGY_CODEX=0
-usage() { echo "Usage: bash install.sh [--host claude|codex|antigravity] [--with-agy-codex]" >&2; exit 2; }
+usage() {
+  echo "Usage: bash install.sh [--host claude|codex|antigravity]" >&2
+  echo "       bash install.sh --host antigravity --with-agy-codex" >&2
+  exit 2
+}
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --host) [ "$#" -ge 2 ] || usage; HOST="$2"; shift 2 ;;
@@ -15,8 +19,8 @@ while [ "$#" -gt 0 ]; do
 done
 case "$HOST" in claude|codex|antigravity) ;; *) usage ;; esac
 if [ "$WITH_AGY_CODEX" = 1 ]; then
-  if [ "$HOST" = codex ]; then
-    echo "--with-agy-codex supports the antigravity and claude hosts." >&2
+  if [ "$HOST" != antigravity ]; then
+    echo "--with-agy-codex requires --host antigravity." >&2
     exit 2
   fi
   if ! command -v agy-codex-register >/dev/null 2>&1; then
@@ -54,7 +58,7 @@ copy_once "$ROOT/config/reviewer.example.json" "$ROOT/.tools/reviewer.json"
 "$PY" "$ROOT/scripts/build_skills.py"
 
 if [ "$WITH_AGY_CODEX" = 1 ]; then
-  agy-codex-register --project "$ROOT" --host "$HOST"
+  agy-codex-register --project "$ROOT"
 fi
 if [ "$HOST" != antigravity ]; then
   "$PY" "$ROOT/scripts/configure_codex.py" --host "$HOST"
