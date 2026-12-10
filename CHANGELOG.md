@@ -3,7 +3,7 @@
 All notable changes to **Novum** (formerly Auto-Research System) are documented in this file.
 Versioning follows [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## [v1.7.1] — 2026-12-10
 
 - Fixed project-local Antigravity registration with agy-codex 2.0. The installer now rejects `--with-agy-codex` for other hosts before writing project files.
 

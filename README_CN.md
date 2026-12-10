@@ -6,7 +6,9 @@
 
 **击碎科研壁垒，吾辈义不容辞！** 这套工具包含 17 个面向 Claude Code、Codex 和 Antigravity 的核心研究技能，主要服务于计算机科学研究。你可以带来一个问题、一组实验结果或一篇草稿，只做一次文献检索、改一张图，也可以从选题一直做到独立审查和复现材料交付。
 
-**v1.7.0 新增了什么？** 将外部 Codex 协作插件解耦至独立仓库 [`agy-codex`](https://github.com/AfonsoZhang/agy-codex)，同时新增 CS/ML 讨论与结论区约束、宽表可读性底线及图表简化重绘护栏（`paper-writer` / `paper-polish` / `paper-figure`）；延续 v1.6.1 的 SHA-256 盲评校验（`blind_eval.py`）与文献先行校准（`RITP`）。[更新日志](CHANGELOG.md) · [插件索引](.agents/mcp-servers/codex-exec/README.md) · [盲评与运行记录](.claude/skills/experiment-bridge/references/experiment-records.md) · [阶段控制器](.claude/skills/research-gate/SKILL.md)
+**v1.7.1 更新**：修复了 Antigravity 项目安装时注册 agy-codex 2.0 插件的问题。
+
+v1.7.0 将外部 Codex 协作插件解耦至独立仓库 [`agy-codex`](https://github.com/AfonsoZhang/agy-codex)，同时新增 CS/ML 讨论与结论区约束、宽表可读性底线及图表简化重绘护栏（`paper-writer` / `paper-polish` / `paper-figure`）；延续 v1.6.1 的 SHA-256 盲评校验（`blind_eval.py`）与文献先行校准（`RITP`）。[更新日志](CHANGELOG.md) · [插件索引](.agents/mcp-servers/codex-exec/README.md) · [盲评与运行记录](.claude/skills/experiment-bridge/references/experiment-records.md) · [阶段控制器](.claude/skills/research-gate/SKILL.md)
 
 ## 快速开始
 
