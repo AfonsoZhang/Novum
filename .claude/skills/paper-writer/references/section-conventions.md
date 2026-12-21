@@ -6,12 +6,13 @@
 ## Table of contents
 
 1. Introduction
-2. Methods
-3. Results
-4. Discussion
-5. Conclusion
-6. Abstract
-7. Title
+2. Related Work
+3. Methods
+4. Results
+5. Discussion
+6. Conclusion
+7. Abstract
+8. Title
 
 Each section has its own job and conventions. Consult this when polishing or
 drafting needs finer per-section guidance. Each entry lists the questions the
@@ -35,6 +36,39 @@ Common faults:
 Avoid: long historical build-up, detailed results, and inflated novelty claims
 before the gap is defined.
 
+Additional CS/ML Introduction structure guardrails:
+- **Opening pacing & Figure 1 placement**: Keep Title + Abstract (`~3/8 page`) +
+  Introduction (+ single-column `[t]` motivated example Figure 1 at Page 1
+  top-right) to roughly `~1.5 pages` (Page 1 to mid Page 2). Focus Figure 1 on
+  the problem/limitations of existing paradigms rather than cramming the full
+  solution architecture into a "Figure 1 Panel b".
+- **Prior-work taxonomy aligned with Figure 1**: Prioritize recent authoritative
+  surveys (supplemented by the latest closely related target-venue papers) to
+  ground the background framing and paradigm taxonomy. Group existing approaches
+  into 2–3 MECE failure-mode or paradigm categories (`(i)`, `(ii)`, `(iii)`),
+  where each category maps to a distinct structural limitation and mirrors
+  Figure 1's comparison rather than listing papers chronologically.
+- **Contribution-list discipline**: Only promote a component (e.g., an auxiliary
+  training recipe, calibration adapter, or engineering step) to a top-level
+  Contribution bullet when it delivers substantial, standalone scientific gain.
+  Components whose primary role is transparency, fairness, or reproducibility
+  belong in Methods/Setup rather than inflating the contribution list.
+- **Keep the Introduction narrative formula-free**: Reserve formal equations and
+  notation blocks for Problem Formulation / Methods so the Introduction stays
+  readable as a high-level argument.
+
+## Related Work
+
+Treat Related Work as a direct, structured expansion of the prior-work taxonomy
+established in the Introduction rather than an unrelated literature dump:
+
+- Organize into 2–3 compact `\paragraph{}` thematic blocks that follow the same
+  categorization axes introduced in §1 (expanding representative citations and
+  closest-competitor contrasts, plus a block for the paper's underlying technical
+  foundation when distinct).
+- End each block with a crisp positioning sentence stating how this paper differs
+  from or extends that line of work.
+
 ## Methods
 
 Must answer: could another team reproduce the work from this description alone,
@@ -53,7 +87,12 @@ Watch for empty phrases that say nothing; replace them with reproducible facts:
 Rely on a citation to omit detail only when the cited report actually contains the
 needed detail.
 
-In CS/ML method papers, present core problem definitions, factorizations, and
+In CS/ML method papers, place the solution overview / architecture diagram as a
+full-width `figure*[t!]` at the top of the opening Methodology page rather than
+squeezing it onto Page 1. Ground **Problem Formulation** (notation, formal
+objects, setting assumptions, and constraints) in the latest closely related
+papers' conventions rather than reinventing incompatible symbols. Present core
+problem definitions, factorizations, and
 training objectives as prominent `\normalsize` numbered display equations (`Eq. (k)`)
 referenced in prose rather than shrinking them with `\small` or burying them inline;
 resolve narrow two-column overflows via compact math spacing (`\!`, `@{}l@{\;\;}l@{}`),
@@ -75,12 +114,31 @@ For empirical ML/NLP papers:
 - Open subsections and `\paragraph{}` blocks with crisp declarative finding leads
   rather than generic noun labels, and explicitly echo formal `Proposition`/`Theorem`
   predictions when analyzing matching ablations.
-- Avoid stacking nested parenthetical raw-cell lookups that duplicate the adjacent
-  table (while preserving non-tabular CIs and counts), and vary comparative phrasing
-  rather than repeating the same boilerplate across every sentence.
+- **Prose over raw numbers ("no table narration")**: Keep analytical narrative
+  and mechanistic findings primary over inline numbers. Cite at most 1–2 headline
+  anchors or key deltas per paragraph plus genuinely non-tabular statistics (CIs,
+  latency, Appendix-only metrics); never recite cell-by-cell numbers already
+  visible in the adjacent table or figure, and vary comparative phrasing rather
+  than repeating the same boilerplate across every sentence.
 - Format multi-suite comparison tables as clean white `booktabs` tables (`\textbf{}`
   best, `\underline{}` runner-up, and `$\uparrow$`/`$\downarrow$` polarity arrows on
   strictly monotonic metrics only; avoid colored heatmap fills).
+- **Main-table hierarchy, delta-row restraint, and Appendix offloading**: Group
+  heterogeneous benchmarks under structural-family `\multicolumn` headers so
+  regime-level trends read at a glance. Keep Table 1 focused on distinct baseline
+  families—offload redundant or secondary control combinations (e.g., applying a
+  second heuristic diversifier to every backbone when a stronger symmetric baseline
+  is already in Table 1) to a dedicated Appendix table and cite the key takeaway in
+  prose. Do not attach `% Improv.` / relative-delta rows to every block or to
+  ablation tables (multiple delta rows compete and pull the reader's eye to the
+  bottom row even when its margin is modest); keep at most one relative-delta row
+  for the primary claim block.
+- **Immediate post-table diagnostic attribution**: When the overall aggregate column
+  shows a narrow margin or masks opposite-sign performance across structural regimes
+  (e.g., clear lead on structured suites vs. lag on flat/unstructured suites), place
+  a compact attribution paragraph or companion diagnostic figure panel immediately
+  after the main results table so readers see the mechanistic explanation before
+  anchoring on the aggregate average alone.
 - Never wrap wide tables in `\resizebox` to force-fit columns (which silently shrinks
   glyphs to unreadable `4–6 pt` without LaTeX warnings); instead set an explicit native
   font floor (`>= 7.5 pt`), promote wide tables to `table*`, wrap headers (`p{...}`),
@@ -161,20 +219,18 @@ here, and do not close with generic praise of the work.
 Must answer: what problem or gap? What was done? What was found? Why should the
 reader care?
 
-Recommended order: background, specific gap, approach, key results (with numbers
-when available), implication.
+Recommended order: background, specific gap, approach, key qualitative findings
+(zero raw numbers, percentages, or dataset/record counts by default), implication.
 
 Apply the shared abstract/findings guidance: detailed limitations normally stay
 in Discussion/Limitations. Keep only scope qualifications needed to understand
 the main result; do not add a routine caveat or future-work ending.
 
-Stay selective: a detail that does not affect the editor's or reader's first
-judgment usually does not belong in the abstract (omit secondary dataset/record
-counts, report headline scores and concise deltas over the strongest baseline
-without copying that delta list verbatim into §1 contribution bullets, and state
-the explicit reference denominator whenever a reported range spans multiple
-baselines or modes). Inflation in the abstract counts
-exactly as it does in the body.
+Stay selective: keep the Abstract conceptual and number-free by default (unless
+a target venue explicitly mandates quantitative metrics in the abstract); omit
+specific scores, deltas, and dataset/record counts, and focus on the problem,
+structural gap, mechanism, and qualitative takeaway. Inflation in the abstract
+counts exactly as it does in the body.
 
 ## Title
 
