@@ -37,6 +37,15 @@
   text, avoid sans-serif figure labels.
 - **Bold sparingly**. Bold the series or data point the figure is
   arguing for; do not bold every label.
+- **Unambiguous data annotations**. Floating numbers or callouts above
+  grouped bars or multi-series plots must visually anchor to their exact
+  target series (via direct bar-top placement, matching colour/leader line,
+  or explicit label); never float an unattributed summary value over a
+  multi-bar group where readers could misread which series it represents.
+- **Zero edge clipping ("no tight borders")**. Visually inspect every
+  rendered figure (PDF/PNG) to confirm that text labels, legends, value
+  annotations, and inner boxes maintain clean breathing room from axis
+  spines, panel dividers, and canvas edges.
 
 ## 3. Colour rules
 
@@ -147,3 +156,11 @@ ICLR, ICML, Nature):
 Every violation adds noise and reduces credibility. Reviewers may
 not articulate the reason for their discomfort, but chartjunk
 signals amateurism.
+
+## 7. Revision discipline
+
+- **Verify before editing on visual critiques**. When the user questions
+  whether a label, layout, or visual encoding is ambiguous or incorrect,
+  first verify the claim against the underlying data and rendered image,
+  confirm whether it is actually an issue, and propose the replacement
+  design (or 1–2 concise options) before modifying the figure script.

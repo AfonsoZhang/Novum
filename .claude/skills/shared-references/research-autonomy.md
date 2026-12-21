@@ -169,3 +169,10 @@ decision points (search "RITP"): experiment-plan (metrics, extra blocks),
 abstract-and-findings (Conclusion), limitation-and-risk-writer (borrowed
 evidence), citation-discipline (claim validation), section-guidance (baseline
 adaptations, weak arms), arxiv-packaging (title).
+
+- **External checkpoint provenance & no conflation**: Never equate or attribute a
+  third-party/community checkpoint, adapter, or repository to a published paper's
+  method unless verified directly in primary documentation or code. Before adopting
+  a niche or black-box external adapter as a core method component or headline
+  baseline, verify its provenance, reproducibility, and peer-reviewed precedent;
+  prefer transparent white-box training recipes or established public baselines.
