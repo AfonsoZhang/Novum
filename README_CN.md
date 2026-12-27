@@ -22,6 +22,8 @@ v1.7.0 将外部 Codex 协作插件解耦至独立仓库 [`agy-codex`](https://g
 
 如需在 Antigravity 注册外部 Codex 审查插件，先单独安装 `agy-codex` 2.0，再给 Antigravity 安装命令加上 `--with-agy-codex`。如果使用 v1.7.0 标签中的脚本，请省略该参数，安装完成后在仓库根目录运行 `agy-codex-register --project .`。[插件索引](.agents/mcp-servers/codex-exec/README.md)
 
+[安装联测](.github/workflows/verify.yml)使用临时项目。在 Linux 上先运行 `python3 scripts/build_skills.py` 生成宿主所需目录，再运行 `python3 -m unittest discover -s tests`。使用 `python3 tests/smoke_install.py --without-plugin` 可测试三个宿主和运行记录校验示例。已安装 [agy-codex 2.0](https://github.com/AfonsoZhang/agy-codex/tree/f51ce79073e7d7c28a3c61c6b77ece8b609c58ac) 时，换用 `--with-plugin` 验证真实注册命令。两种模式均不调用模型。
+
 当前会话决定宿主。Codex 和 Antigravity 共用一份生成的技能文件，可以在同一份仓库里交替使用。请求审查时，默认由当前宿主新建子代理。可指定 Codex 做外部审查；Codex 不可用时记录原因，改用本地子代理。论文审稿人读正文和图表，材料审查者核对代码、数据和运行记录。[审查规则](.claude/skills/shared-references/reviewer-routing.md)
 
 三个宿主都可以直接起草、润色。两项任务的可选外援均为 Antigravity。可使用已有的 Antigravity MCP 连接，或在为 Claude Code 或 Codex 配置本仓库时，用 `ANTIGRAVITY_MCP_SERVER` 指定已安装的 Python 适配器绝对路径。配置脚本保留已有的同名配置。在 Antigravity 中启动时由它直接执行。[写作规则](.claude/skills/shared-references/writing-host.md)
